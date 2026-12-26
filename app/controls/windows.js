@@ -11,6 +11,9 @@ const roles = new Set([
   "menuitem",
   "switch",
   "listitem",
+  // Text boxes and drop-downs come with their names only, never their contents.
+  "textbox",
+  "combobox",
 ]);
 const token = (value) =>
   typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
@@ -59,6 +62,33 @@ function snapshotData(value, named) {
   };
 }
 
+// The same control, allowing a small move or resize. Apps re-lay out all the
+// time (a scrollbar appears, a toolbar wraps, Chrome reflows a page by a
+// pixel), and an exact box match paused far too often. It still has to be the
+// same element (ID), role, name and state, and the point Opensky aims at, the
+// old center, still has to be inside it.
+function closeEnough(current, expected, slack = 12) {
+  if (!current || !expected) return false;
+  for (const key of ["id", "role", "name"])
+    if (current[key] !== expected[key]) return false;
+  if (current.state !== expected.state) return false;
+  const cx = expected.x + expected.width / 2,
+    cy = expected.y + expected.height / 2;
+  const inside =
+    cx >= current.x &&
+    cx < current.x + current.width &&
+    cy >= current.y &&
+    cy < current.y + current.height;
+  const moved =
+    Math.abs(current.x + current.width / 2 - cx) +
+    Math.abs(current.y + current.height / 2 - cy);
+  const resized =
+    Math.abs(current.width - expected.width) <=
+      Math.max(slack, expected.width * 0.25) &&
+    Math.abs(current.height - expected.height) <=
+      Math.max(slack, expected.height * 0.25);
+  return inside && resized && moved <= Math.max(slack, 60);
+}
 function sameTarget(reply, window, expected) {
   if (
     reply?.window !== window ||
@@ -66,12 +96,7 @@ function sameTarget(reply, window, expected) {
     reply.controls.length !== 1
   )
     return false;
-  const current = item(reply.controls[0]);
-  return (
-    current &&
-    current.state === expected.state &&
-    Object.keys(expected).every((key) => current[key] === expected[key])
-  );
+  return closeEnough(item(reply.controls[0]), expected);
 }
 
 // It's a small program of its own, because one app that doesn't answer can block
@@ -104,11 +129,21 @@ function createAdapter(
 ) {
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
-    const reading = method === "snapshot",
+    const reading = method === "snapshot" || method === "fresh-snapshot",
       press = method === "press";
     const failure = reading ? null : false;
     if (!start || signal?.aborted || startup.failures >= maxStartupFailures)
       return Promise.resolve(failure);
+    // Fix 1: a plain read goes to the helper that is already running, instead of
+    // starting a new program for every look. Only if that one can't answer
+    // does it start one as before.
+    if (reading && options?.named !== true && !options?.at && reader?.walk) {
+      const walking = reader.walk(signal);
+      if (walking)
+        return walking.then((found) =>
+          found || signal?.aborted ? found : run("fresh-snapshot", options),
+        );
+    }
     const request = { self: process.pid };
     if (reading && options?.named === true) {
       // Keep long local walks off the keyboard helper. A separate display
@@ -317,6 +352,7 @@ function createKeys(
       const lines = current.buffer.split("\n");
       current.buffer = lines.pop();
       const limit = current.named ? 512 * 1024 : 4096;
+      // A walk answers with up to 96 controls, more than a focus answer.
       if (
         current.buffer.length > limit ||
         lines.some((line) => line.length > limit)
@@ -353,7 +389,8 @@ function createKeys(
         helper = undefined;
         return resolve(null);
       }
-      current.named = request.named === true;
+      // Once it has been asked for a long answer, allow long answers.
+      current.named ||= request.named === true || request.walk === true;
       const id = ++count;
       // A helper that never answers is stuck, so it goes. The first answer can
       // take several seconds on a slow computer.
@@ -402,6 +439,14 @@ function createKeys(
     async snapshot(signal) {
       const reply = await ask({ self: process.pid, named: true }, signal);
       return signal?.aborted ? null : snapshotData(reply?.view, true);
+    },
+    // Fix 1: the ordinary list of controls from the helper that stays
+    // running. Undefined while it isn't ready yet, so the caller starts one.
+    walk(signal) {
+      if (!helper?.ready) return;
+      return ask({ self: process.pid, walk: true }, signal).then((reply) =>
+        signal?.aborted ? null : snapshotData(reply?.view, false),
+      );
     },
     // Only use an already running helper. A failed probe is final.
     probe(request, signal) {

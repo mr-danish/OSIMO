@@ -14,6 +14,9 @@ const roles = new Set([
   "menuitem",
   "switch",
   "listitem",
+  // Windows lists text boxes and drop-downs by name, never by content.
+  "textbox",
+  "combobox",
 ]);
 const cleanName = (name) =>
   typeof name === "string" &&

@@ -30,6 +30,20 @@ public sealed class ControlInfo {
       x == other.x && y == other.y && width == other.width && height == other.height &&
       state == other.state;
   }
+
+  // The same control after a small move or resize: same ID, role, name and
+  // state, and its old center still inside it. An exact box paused too often.
+  public bool Close(ControlInfo other) {
+    if (other == null || id != other.id || role != other.role || name != other.name ||
+        state != other.state) return false;
+    double cx = x + width / 2, cy = y + height / 2;
+    bool inside = cx >= other.x && cx < other.x + other.width &&
+      cy >= other.y && cy < other.y + other.height;
+    double moved = Math.Abs(other.x + other.width / 2 - cx) + Math.Abs(other.y + other.height / 2 - cy);
+    bool resized = Math.Abs(other.width - width) <= Math.Max(12, width * 0.25) &&
+      Math.Abs(other.height - height) <= Math.Max(12, height * 0.25);
+    return inside && resized && moved <= 60;
+  }
 }
 
 public sealed class Place {
@@ -167,8 +181,10 @@ public sealed class ActiveWindow {
   bool Allowed(AutomationElement element) {
     var info = element.Cached;
     var type = info.ControlType;
+    // Text boxes and drop-downs are listed by their names only. Their contents
+    // are never read. Password boxes stay out.
     return info.ProcessId > 0 && info.ProcessId != self && info.IsEnabled && !info.IsPassword && !info.IsOffscreen &&
-      type != ControlType.Edit && type != ControlType.ComboBox && type != ControlType.Spinner &&
+      type != ControlType.Spinner &&
       (type != ControlType.Window || Inner(info.NativeWindowHandle));
   }
 
@@ -186,6 +202,8 @@ public sealed class ActiveWindow {
     if (type == ControlType.RadioButton) return "radio";
     if (type == ControlType.MenuItem) return "menuitem";
     if (type == ControlType.ListItem || type == ControlType.TreeItem) return "listitem";
+    if (type == ControlType.Edit) return "textbox";
+    if (type == ControlType.ComboBox) return "combobox";
     return null;
   }
 
@@ -260,7 +278,44 @@ public sealed class ActiveWindow {
     return truncated;
   }
 
-  public void Walk(bool named) { Visit(root, 0, named); }
+  // Fix 8: one cached call asks for every control of a listed kind at once,
+  // instead of one call per child and sibling. The old walk stays as the
+  // fallback for an app that refuses the bulk request.
+  static readonly Condition wanted = new AndCondition(
+    new PropertyCondition(AutomationElement.IsOffscreenProperty, false),
+    new PropertyCondition(AutomationElement.IsEnabledProperty, true),
+    new OrCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.RadioButton),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ComboBox)));
+
+  public void Walk(bool named) {
+    AutomationElementCollection found = null;
+    try {
+      using (cache.Activate()) found = root.FindAll(TreeScope.Descendants, wanted);
+    } catch (Exception) {
+      found = null;
+    }
+    if (found == null) { Visit(root, 0, named); return; }
+    foreach (AutomationElement node in found) {
+      if (Done(named)) return;
+      remaining--;
+      try {
+        if (!Allowed(node)) continue;
+        var row = Read(node);
+        if (row != null) controls.Add(row);
+      } catch (ElementNotAvailableException) {
+        // It went away while being read.
+      }
+    }
+  }
 
   void Visit(AutomationElement parent, int depth, bool named) {
     if (Done(named) || (!named && depth >= 32)) return;
@@ -306,7 +361,7 @@ public sealed class ActiveWindow {
     if (target == null || controls.Count != 1 || controls[0].role != "button" ||
         !target.TryGetCurrentPattern(InvokePattern.Pattern, out pattern)) return false;
     var current = target.GetUpdatedCache(cache);
-    if (!Allowed(current) || !controls[0].Same(Read(current)) ||
+    if (!Allowed(current) || !controls[0].Close(Read(current)) ||
         !current.Current.IsEnabled || !Active()) return false;
     ((InvokePattern)pattern).Invoke();
     return true;
@@ -358,7 +413,12 @@ public static class Helper {
       var window = Get(request, "window") as string;
       var reply = new Dictionary<string, object> { { "id", Get(request, "id") }, { "focus", null } };
       try {
-        if (Flag(request, "named") && self != 0) {
+        if (Flag(request, "walk") && self != 0) {
+          // Fix 1: the ordinary short list, from the helper that stays running.
+          var view = new ActiveWindow(self);
+          view.Walk(false);
+          if (view.Active()) reply["view"] = view;
+        } else if (Flag(request, "named") && self != 0) {
           // Never cache a previous walk. Only the process is reused.
           var view = new ActiveWindow(self);
           view.Walk(true);

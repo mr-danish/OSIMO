@@ -1,24 +1,8 @@
 name: Windows ARM
+# opensky-fast: upstream checks run only when started by hand, to save
+# GitHub Actions minutes on this private copy.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/windows-arm.yml
-      - package*.json
-      - app/whisper.js
-      - app/on-device.js
-      - app/local-vision.js
-      - app/local-services.js
-      - app/download.js
-      - packaging/servers/**
-      - scripts/native-build.js
-      - scripts/whisper.js
-      - scripts/llama.js
-      - scripts/verify-package.js
-      - scripts/verify-programs.js
-      - scripts/check-device-model.js
-      - scripts/check-llama.js
-      - scripts/check-whisper.js
 
 permissions:
   contents: read

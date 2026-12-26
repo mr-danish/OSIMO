@@ -239,7 +239,10 @@ test("a matching Windows button without InvokePattern needs a pointer, never an 
   for (const [view, expected] of [
     [reply, "pointer"],
     [{ ...reply, window: "f".repeat(64) }, false],
-    [{ ...reply, controls: [{ ...control, x: control.x + 1 }] }, false],
+    // A 1 pixel move is the same button now. A big move is not.
+    [{ ...reply, controls: [{ ...control, x: control.x + 1 }] }, "pointer"],
+    [{ ...reply, controls: [{ ...control, x: control.x + 400 }] }, false],
+    [{ ...reply, controls: [{ ...control, name: "Other" }] }, false],
     [{ ...reply, controls: [] }, false],
     [{ ...reply, pointerOnly: "true" }, false],
   ]) {

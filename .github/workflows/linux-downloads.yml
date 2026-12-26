@@ -1,4 +1,6 @@
 name: Build Linux downloads and Windows servers
+# opensky-fast: upstream checks run only when started by hand, to save
+# GitHub Actions minutes on this private copy.
 on:
   workflow_dispatch:
 

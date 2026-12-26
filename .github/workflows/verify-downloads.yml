@@ -1,22 +1,8 @@
 name: Verify release downloads
+# opensky-fast: upstream checks run only when started by hand, to save
+# GitHub Actions minutes on this private copy.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag, e.g. v0.8.0
-        required: true
-        type: string
-      draft_id:
-        description: Optional draft ID for one platform. Candidate files are visible to repository readers for one day.
-        required: false
-        type: string
-      platform:
-        description: Downloads to verify
-        type: choice
-        options: [all, mac, windows, linux]
-        default: all
 
 permissions:
   contents: read

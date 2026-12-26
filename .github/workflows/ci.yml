@@ -1,8 +1,7 @@
 name: CI
+# opensky-fast: upstream checks run only when started by hand, to save
+# GitHub Actions minutes on this private copy.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
