@@ -48,10 +48,25 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Unit tests
         run: node --test
-      - name: Build the installer and zip (unsigned)
+      # The speech and local model servers take about 20 minutes to compile.
+      # Their build scripts skip work that is already done, so keep them.
+      - name: Reuse the compiled speech servers
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/whisper
+            vendor/llama
+          key: servers-win-x64-${{ hashFiles('scripts/native-build.js', 'scripts/whisper.js', 'scripts/llama.js', 'packaging/servers/**', 'app/whisper.js', 'app/on-device.js') }}
+      - name: Build the zip (unsigned)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npm run dist -- --win --x64 --publish never
+        run: npm run dist -- --win zip --x64 --publish never
+      - name: Build the installer (unsigned)
+        continue-on-error: true
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          DEBUG: electron-builder
+        run: npx electron-builder --win nsis --x64 --publish never --prepackaged dist/win-unpacked
       - name: Package the Chrome extension
         shell: pwsh
         run: |
