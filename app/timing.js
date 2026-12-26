@@ -19,7 +19,13 @@ class Timing {
   // A request is being worked on. A second call while one runs does nothing.
   begin(kind = "request") {
     if (this.current) return;
-    this.current = { at: this.clock(), kind, t0: this.now(), times: {}, counts: {} };
+    this.current = {
+      at: this.clock(),
+      kind,
+      t0: this.now(),
+      times: {},
+      counts: {},
+    };
   }
   // The first time a stage finished, in milliseconds since the request began.
   mark(stage) {

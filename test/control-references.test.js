@@ -248,7 +248,13 @@ test("mixed plans and embellished, missing or invented references are rejected b
   for (const batch of [
     (s) => s,
     (s) => [s, { action: "click", x: 10, y: 20, effect: "none" }],
-    (s) => [s, { action: "wait" }, { action: "wait" }, { action: "wait" }, { action: "wait" }],
+    (s) => [
+      s,
+      { action: "wait" },
+      { action: "wait" },
+      { action: "wait" },
+      { action: "wait" },
+    ],
     (s) => [{ action: "type", text: "hello" }, s],
     (s) => [{ ...s, x: 10, y: 20 }],
     (s) => [{ ...s, action: "click" }],

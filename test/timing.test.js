@@ -8,7 +8,11 @@ const { Timing } = require("../app/timing");
 test("the timing log writes one line per request with first times and counts", () => {
   const folder = fs.mkdtempSync(join(os.tmpdir(), "timing-"));
   let t = 0;
-  const timing = new Timing(folder, () => t, () => 0);
+  const timing = new Timing(
+    folder,
+    () => t,
+    () => 0,
+  );
   timing.mark("picture"); // nothing is running yet
   timing.begin();
   t = 120;

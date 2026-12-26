@@ -6,7 +6,9 @@ const { wholeSentence } = require("../app/complete");
 const rate = 24000;
 const block = (loud) => {
   const data = Buffer.alloc(rate / 25);
-  if (loud) for (let i = 0; i < data.length; i += 2) data.writeInt16LE(i % 4 ? 9000 : -9000, i);
+  if (loud)
+    for (let i = 0; i < data.length; i += 2)
+      data.writeInt16LE(i % 4 ? 9000 : -9000, i);
   return data;
 };
 function setup(words) {
@@ -42,9 +44,10 @@ test("a whole sentence is sent after 0.3 s and its actions wait 0.2 s more", asy
   const { speech, events, push } = setup(() => "Open the downloads folder.");
   await push(20, true);
   await push(16);
-  assert.deepEqual(events.filter((e) => e.submit), [
-    { submit: "Open the downloads folder." },
-  ]);
+  assert.deepEqual(
+    events.filter((e) => e.submit),
+    [{ submit: "Open the downloads folder." }],
+  );
   const ready = speech.actionsReady();
   assert.ok(ready);
   await push(10);

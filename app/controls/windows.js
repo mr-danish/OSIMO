@@ -125,7 +125,7 @@ const maxStartupFailures = 3;
 
 function createAdapter(
   start = process.platform === "win32" && spawn,
-  { timeout = 1850, reader, names, startup = { failures: 0 } } = {},
+  { timeout = 1850, reader, names, chrome, startup = { failures: 0 } } = {},
 ) {
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
@@ -279,12 +279,89 @@ function createAdapter(
       }
     });
   }
+  // Fix 4: when Chrome is in front and the Opensky page reader extension is
+  // there, the page's own buttons, links and fields come from the page, and
+  // its buttons are clicked through the page by ref. Chrome's toolbar and tabs
+  // still come from UI Automation. Without the extension nothing changes.
+  const pageRefs = new Map();
+  const page = require("../chrome-bridge");
+  async function snapshot(options) {
+    const plain = run("snapshot", options);
+    if (!chrome?.connected || options?.named === true || options?.at)
+      return plain;
+    const [found, seen, focus] = await Promise.all([
+      plain,
+      chrome.read(),
+      reader?.focus?.({ signal: options?.signal }),
+    ]);
+    if (
+      !found ||
+      !seen ||
+      options?.signal?.aborted ||
+      focus?.window !== found.window ||
+      !page.sameWindow(seen, focus.frame)
+    )
+      return found;
+    pageRefs.clear();
+    const inside = page.viewport(seen);
+    const outside = found.controls.filter((c) => {
+      const x = c.x + c.width / 2,
+        y = c.y + c.height / 2;
+      return !(
+        x >= inside.x &&
+        y >= inside.y &&
+        x < inside.x + inside.width &&
+        y < inside.y + inside.height
+      );
+    });
+    const fromPage = page
+      .pageControls(seen, pageRefs)
+      .map(item)
+      .filter((c) => c && cleanName(c.name));
+    const controls = [...outside, ...fromPage].slice(0, 96);
+    return { window: found.window, controls };
+  }
+  const fromPage = (options) =>
+    !!chrome?.connected && pageRefs.has(options?.control?.id);
+  // The element as it is now, in the same form as the control.
+  async function onPage(options) {
+    const { window, control, signal } = options ?? {};
+    const known = control && pageRefs.get(control.id);
+    if (!known || !chrome?.connected) return undefined;
+    const expected = item(control);
+    if (!token(window) || !expected) return null;
+    const [now, focus] = await Promise.all([
+      chrome.at(known.ref),
+      reader?.focus?.({ signal }),
+    ]);
+    if (signal?.aborted || !now || now.gone || focus?.window !== window)
+      return null;
+    if (!now.focused || !now.origin || !(now.dpr > 0)) return null;
+    const box = page.toScreen(now.box, now);
+    return closeEnough({ ...expected, ...box }, expected) ? known : null;
+  }
   return {
     close: () => names?.dispose(),
-    snapshot: (options) => run("snapshot", options),
-    matches: (options) => run("matches", options),
-    press: (options) => run("press", options),
+    snapshot,
+    matches(options) {
+      if (!fromPage(options)) return run("matches", options);
+      return onPage(options).then((known) => !!known);
+    },
+    press(options) {
+      if (!fromPage(options)) return run("press", options);
+      return pressOnPage(options);
+    },
   };
+  async function pressOnPage(options) {
+    {
+      const known = await onPage(options);
+      if (!known) return false;
+      if (options.check && (await options.check()) === false) return false;
+      if (options.signal?.aborted) return false;
+      const clicked = await chrome.click(known.ref);
+      return clicked?.ok === true;
+    }
+  }
 }
 
 function windowsFocus(value) {

@@ -944,8 +944,7 @@ class Guard {
           step,
           area,
           click && item?.target?.control ? 0.006 : undefined,
-        ) ||
-        (await this.lively(before, step, now, area));
+        ) || (await this.lively(before, step, now, area));
       if (same) break;
       if (same === null) looks = 1;
       if (!--looks) {

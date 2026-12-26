@@ -3352,6 +3352,9 @@ function connect() {
         hearing = true;
       }
       if (text !== "Listening…") timing.begin();
+      // Fix 9: get the screen helper ready while the person is still talking,
+      // so the first look after they stop doesn't wait for it to start.
+      else guard.access.warm?.();
       busy = true;
       ui("busy", true);
       watchEscape();

@@ -1,0 +1,60 @@
+# opensky-fast 0.9.16-fast.1
+
+A private test copy of [OpenSky](https://github.com/saadkamal/opensky) 0.9.16
+(MIT license, by Saad Kamal and Opensky contributors), changed to be faster and
+pause less often with "The target changed". Based on the OpenSky audit of Dec 26, 2026.
+
+## What changed
+
+1. **The Windows screen helper stays running.** Plain reads of the buttons on
+   screen go to the helper that is already running instead of starting a new
+   program every time (`app/controls/windows.js`, `windows-helper.cs`).
+2. **Small moves no longer count as "changed".** A control that moved or resized
+   a little is still the same one if its ID, role, name and state match and the
+   old center is still inside it. The pixel check before a click on a confirmed
+   control allows 0.6% change instead of 0.3%.
+3. **One quiet second look.** When a control picked by ref doesn't match, Opensky
+   waits 250 ms, looks again, and finds the same control by ID (or the only one
+   with the same role and name nearby) before it shows a pause.
+4. **Chrome page reader extension.** The page's buttons, links and fields come
+   from the page itself (10 to 50 ms) with exact places, and buttons and links
+   are clicked by ref through the page. Chrome's toolbar and tabs still come
+   from Windows. Without the extension nothing changes. See below to install it.
+5. **More steps per AI call.** A click by ref can now be followed by up to three
+   type, press or wait steps in the same call (click search box, type, Enter).
+6. **Smaller pictures.** The whole-screen picture is 1024 px on its long side
+   instead of 1440. Close-ups (zoom) keep full detail.
+7. **Fast by default with ChatGPT.** If you never chose a speed, the ChatGPT
+   sign-in uses Fast. It uses more of your plan; pick Normal in Settings to change it.
+8. **More controls, read faster on Windows.** Text boxes and drop-downs are listed
+   by their names (never their contents), and the list comes from one cached
+   UI Automation call instead of one call per control.
+9. **Ready while you talk.** The screen helper is warmed up as soon as you start
+   speaking, and with fix 11 the picture is taken 0.3 s into your pause.
+   GPU speech recognition is not included in this build.
+10. **Timing log.** Each request adds one line to `turns.jsonl` in Opensky's
+    settings folder (`%APPDATA%\Opensky`) with how long speech, picture, controls,
+    AI and action took. Only times and counts, no words or pictures.
+11. **Finished sentences go early.** With local speech recognition a whole
+    sentence ends your turn after 0.5 s of quiet instead of 1.2 s. It is sent
+    after 0.3 s, and its clicks and keys wait until you stay quiet 0.2 s more.
+    If you keep talking, that request is cancelled and your words stay in one
+    request. A spoken "Stop" still waits the full pause. Set
+    `OPENSKY_EARLY_TURN=0` to turn off the early send.
+
+## Install the Chrome page reader (optional)
+
+1. Install and start Opensky once (it tells Chrome and Edge where its relay is).
+2. In Chrome, open `chrome://extensions`, turn on Developer mode, choose
+   **Load unpacked**, and pick the `chrome-extension` folder from the
+   `Opensky-…-chrome-extension.zip` download (unzipped), or from
+   `%LOCALAPPDATA%\Programs\Opensky\resources\chrome-extension`.
+3. Keep Opensky running. The extension connects by itself.
+
+Set `OPENSKY_CHROME_READER=0` to turn the page reader off in Opensky.
+
+## Not tested yet
+
+These were checked with the unit tests (all pass) and a Windows build on
+GitHub, but not on a real Windows desktop with a microphone and Chrome.
+The build is not code signed, so Windows SmartScreen may warn before it runs.

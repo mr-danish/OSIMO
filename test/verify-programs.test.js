@@ -55,6 +55,8 @@ for (const [platform, key, arch] of [
   });
   test(`${key} ${arch} has a package rule for every native file`, () => {
     for (const { to, filter } of build[key].extraResources) {
+      // opensky-fast: the Chrome relay and extension are scripts, not programs.
+      if (["chrome-host", "chrome-extension"].includes(to)) continue;
       const allowed =
         key === "win" && arch === "arm64"
           ? filter.filter((name) => name !== "whisper-server-compat.exe")

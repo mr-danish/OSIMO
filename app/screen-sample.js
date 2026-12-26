@@ -31,7 +31,10 @@ function detailRect(width, height, { x, y, w, h }) {
 const frameEdge = 1024;
 function drawScreen(canvas, source, rect, detail = false) {
   const { x, y, width, height } = rect;
-  const scale = Math.min(1, (detail ? 1440 : frameEdge) / Math.max(width, height));
+  const scale = Math.min(
+    1,
+    (detail ? 1440 : frameEdge) / Math.max(width, height),
+  );
   const w = Math.max(1, Math.round(width * scale));
   const h = Math.max(1, Math.round(height * scale));
   if (canvas.width !== w) canvas.width = w;

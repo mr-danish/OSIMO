@@ -133,6 +133,27 @@ class Access {
   }
 }
 
+// Fix 4: the bridge to the Opensky page reader extension, on Windows only.
+function chromeBridge() {
+  if (process.env.OPENSKY_CHROME_READER === "0") return undefined;
+  const { ChromeBridge, registerHost } = require("../chrome-bridge");
+  const bridge = new ChromeBridge();
+  bridge.start();
+  if (process.resourcesPath)
+    try {
+      registerHost(
+        require("node:path").join(
+          process.resourcesPath,
+          "chrome-host",
+          "opensky-chrome-host.cmd",
+        ),
+      );
+    } catch {
+      // Without it, pages are read from the screen as before.
+    }
+  return bridge;
+}
+
 function platformAccess(behindMarks) {
   switch (process.platform) {
     case "darwin":
@@ -151,6 +172,7 @@ function platformAccess(behindMarks) {
         createAdapter(undefined, {
           startup,
           reader,
+          chrome: chromeBridge(),
           names: createKeys(undefined, 30_000, startup),
         }),
         2000,

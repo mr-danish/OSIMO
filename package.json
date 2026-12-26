@@ -1,7 +1,7 @@
 {
   "name": "opensky",
   "productName": "Opensky",
-  "version": "0.9.16",
+  "version": "0.9.16-fast.1",
   "private": true,
   "description": "Control your desktop by voice or text",
   "author": "Saad Kamal and Opensky contributors",
@@ -52,7 +52,7 @@
     "npmRebuild": false,
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/saadkamal/opensky/releases/latest/download/",
+      "url": "https://github.com/mr-danish/opensky-fast/releases/latest/download/",
       "publisherName": [
         "Monstar Lab Pte Ltd"
       ]
@@ -126,6 +126,14 @@
           "filter": [
             "opensky-controls.exe"
           ]
+        },
+        {
+          "from": "packaging/chrome-host",
+          "to": "chrome-host"
+        },
+        {
+          "from": "chrome-extension",
+          "to": "chrome-extension"
         }
       ],
       "signExts": [

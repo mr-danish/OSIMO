@@ -1,3 +1,8 @@
+> **opensky-fast**: a private test copy of OpenSky 0.9.16 with speed and
+> accuracy fixes. See [CHANGES-FAST.md](CHANGES-FAST.md) for what changed and how
+> to install the Chrome page reader. OpenSky is MIT licensed; the original
+> license and credit are kept in [LICENSE](LICENSE).
+
 <p align="center">
   <a href="https://saadkamal.github.io/opensky/"><img src="docs/social.png" width="600" alt="Opensky — Your computer, by voice. Open source. Use your ChatGPT plan, your own key or local AI."></a>
 </p>
