@@ -77,7 +77,7 @@ jobs:
         with:
           name: opensky-fast-windows
           path: |
-            dist/*.exe
+            dist/*-Setup.exe
             dist/*.zip
           if-no-files-found: error
       - name: Attach to the release
@@ -89,4 +89,6 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || \
             gh release create "$tag" --target "$GITHUB_SHA" --title "opensky-fast $tag" \
               --notes-file CHANGES-FAST.md --prerelease
-          gh release upload "$tag" dist/*.exe dist/*.zip --clobber
+          shopt -s nullglob
+          files=(dist/*-Setup.exe dist/*.zip)
+          gh release upload "$tag" "${files[@]}" --clobber
