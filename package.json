@@ -45,6 +45,7 @@
   "build": {
     "appId": "app.opensky.desktop",
     "copyright": "Copyright (c) 2026 Saad Kamal and Opensky contributors",
+    "buildVersion": "0.9.16.1",
     "files": [
       "app/**",
       "assets/**",
