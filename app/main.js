@@ -136,6 +136,9 @@ const {
 const browser = createBrowser();
 const { Guard, needsReview, needsFocus } = require("./controls/guard");
 const { bindScreen, jpeg, compositorDetail } = require("./controls/detail");
+const { Timing } = require("./timing");
+// Fix 10: how long each stage of a request took, in turns.jsonl.
+let timing = new Timing(null);
 const { Answer } = require("./controls/answer");
 const {
   frontApp,
@@ -912,7 +915,8 @@ function settings() {
     // Only these desktops can name their buttons, and not every AI gets them.
     controlNames: !driver.hypr && !driver.gnome && sharesNames(connection),
     pointerMode: pointerMode(config.pointerMode),
-    speed: config.speed || "",
+    // Fix 7: Fast (the priority tier) unless they chose Normal.
+    speed: config.speed ?? "priority",
     shortcut,
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
@@ -1901,6 +1905,7 @@ function cancel({ keepWarm = true } = {}) {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  timing.end(message ? "paused" : "stopped");
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
   candidate = undefined;
@@ -1940,6 +1945,7 @@ function listeningTip() {
 const ranHere = (request) =>
   !!request && (request.number !== undefined || isWorkflow(request.text));
 function finish(message, kind = "done") {
+  timing.end(kind);
   clearThinkingBar();
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
@@ -3203,7 +3209,7 @@ function connect() {
             jpeg(nativeImage.createFromDataURL(frame), 78, 1024),
         }
       : {}),
-    speed: config.speed,
+    speed: config.speed ?? "priority",
     selected: (model) => {
       chosen = model;
       refreshSettings();
@@ -3225,6 +3231,8 @@ function connect() {
     // Only current, final local transcripts reach this hook. Consume Stop
     // before remembering a request, running a workflow or taking a picture.
     workflow: (text) => {
+      timing.begin("voice");
+      timing.mark("transcript");
       if (spokenStop(text)) {
         stop();
         return tr("Stopped");
@@ -3248,8 +3256,12 @@ function connect() {
       return inPlace(() => runWorkflow(text, true));
     },
     controlRefs: namesShared(),
-    observe: (frame, share = true) =>
-      guard.observe(frame, share && namesShared()),
+    observe: async (frame, share = true) => {
+      timing.mark("picture");
+      const hint = await guard.observe(frame, share && namesShared());
+      timing.mark("elements");
+      return hint;
+    },
     bind: (frame) =>
       bindScreen(frame, {
         display: left.pictures.includes(frame) ? left.display : shared(),
@@ -3278,7 +3290,15 @@ function connect() {
       numbers.clear();
     },
     act: async (steps, localOnly) => {
-      if (!localOnly) return act(steps);
+      timing.mark("ai");
+      // Fix 11: a sentence sent early may still go on. Its clicks and keys
+      // wait until the person stayed quiet; if they kept talking, nothing runs.
+      const waiting = live?.speech?.actionsReady?.();
+      if (waiting)
+        await waiting.catch(() => {
+          throw Error("Cancelled");
+        });
+      if (!localOnly) return act(steps).finally(() => timing.mark("action"));
       const token = epoch;
       await followScreen({ pointer: atPointer(steps) });
       if (token !== epoch) throw Error("Cancelled");
@@ -3331,6 +3351,7 @@ function connect() {
         visibility?.restore();
         hearing = true;
       }
+      if (text !== "Listening…") timing.begin();
       busy = true;
       ui("busy", true);
       watchEscape();
@@ -4138,6 +4159,7 @@ else
     locale = language(systemLanguages[0] || app.getLocale());
     expectLanguages(systemLanguages);
     configPath = path.join(app.getPath("userData"), "preferences.json");
+    timing = new Timing(app.getPath("userData"));
     if (driver.gnome) {
       const file = path.join(app.getPath("userData"), "gnome-session");
       driver.portal.token = {

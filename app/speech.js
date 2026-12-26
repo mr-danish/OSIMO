@@ -1,4 +1,5 @@
 const { canPreviewSpeech } = require("./local-services");
+const { wholeSentence } = require("./complete");
 
 // The renderer sends 20 ms mono PCM16 blocks at the provider’s native rate.
 function wave(data, rate = 24000) {
@@ -73,6 +74,11 @@ const onsetBlocks = 4;
 const previewBlocks = 15;
 // Less sound than this, without any words in it, wasn't somebody speaking.
 const briefBlocks = 15;
+// Fix 11: a whole sentence ends the turn after 0.5 s of quiet instead of 1.2 s.
+// With early turns on, it is sent after 0.3 s, and its clicks and keys wait
+// until the person has stayed quiet for the other 0.2 s.
+const sentenceBlocks = 25;
+const earlyBlocks = 15;
 // A computer that needs this many milliseconds for a clip has none to spare for
 // guesses that the next word throws away.
 const slow = 600;
@@ -101,6 +107,8 @@ class Speech {
   // not act on them.
   useLocalTranscription(recognize, onPartial, complete = () => false) {
     this.pauseBlocks = 13;
+    // Send a whole sentence early and hold its actions (fix 11, step B).
+    this.early = process.env.OPENSKY_EARLY_TURN !== "0";
     this.recognize = recognize;
     this.onPartial = onPartial;
     this.complete = complete;
@@ -243,6 +251,14 @@ class Speech {
     const { text, error, last } = pending;
     if (text) {
       if (this.complete(text)) this.end();
+      else if (this.quiet >= sentenceBlocks && wholeSentence(text)) this.end();
+      else if (
+        this.early &&
+        !this.held &&
+        this.quiet >= earlyBlocks &&
+        wholeSentence(text)
+      )
+        this.endEarly();
     } else if (last || error?.cause?.name === "TimeoutError") this.end();
     else this.hear(true);
   }
@@ -267,7 +283,57 @@ class Speech {
     if (!this.recognize) this.prepare?.();
     this.submit(audio, pending);
   }
+  // Fix 11, step B: send the sentence now, but keep every click and key
+  // behind actionsReady() until the person stayed quiet a moment longer. If
+  // they go on talking, the early request is cancelled and the words so far
+  // stay at the start of the same clip, so nothing happens twice.
+  endEarly() {
+    const gate = { quiet: 0, loud: 0, parts: [] };
+    gate.promise = new Promise((open, shut) =>
+      Object.assign(gate, { open, shut }),
+    );
+    gate.promise.catch(() => {});
+    gate.clip = { parts: this.parts, sound: this.sound };
+    this.end();
+    this.gate = gate;
+  }
+  // Undefined when nothing waits. A rejection means the person kept talking.
+  actionsReady() {
+    return this.gate?.promise;
+  }
+  // One 20 ms block while an early request waits. True if it was used.
+  gated(data, loud) {
+    const { gate } = this;
+    if (!gate) return false;
+    gate.parts.push(data);
+    gate.loud = loud ? gate.loud + 1 : 0;
+    if (!loud) gate.quiet++;
+    if (gate.loud >= onsetBlocks) {
+      this.gate = null;
+      gate.shut(Error("The person kept talking"));
+      // The early request ends here. Carry on with one clip.
+      this.start();
+      this.clear();
+      this.parts = [...gate.clip.parts, ...gate.parts];
+      this.sound = gate.clip.sound + gate.loud;
+      this.loud = gate.loud;
+      this.active = true;
+      this.limit = this.room.limit;
+      return true;
+    }
+    if (gate.quiet >= sentenceBlocks - earlyBlocks) {
+      this.gate = null;
+      gate.open();
+      return true;
+    }
+    return true;
+  }
   reset() {
+    if (this.gate) {
+      const { gate } = this;
+      this.gate = null;
+      gate.shut(Error("Cancelled"));
+    }
     this.clear();
     for (const { pending } of this.late) pending.controller.abort();
     this.late = [];
@@ -299,6 +365,7 @@ class Speech {
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
     const loud = this.room.loud(data, !this.active && !!this.recognize);
+    if (this.gated(data, loud)) return;
     this.parts.push(data);
     if (!this.active) {
       if (this.parts.length > 14) this.parts.shift();

@@ -208,7 +208,10 @@ function saveConfig(config, prefs, storage, env = process.env) {
       id === "chatgpt"
         ? ["priority", "ultrafast"].includes(prefs.speed)
           ? prefs.speed
-          : ""
+          : // Fix 7: someone who never chose a speed gets Fast.
+            prefs.speed === undefined
+            ? (config.speed ?? "priority")
+            : ""
         : config.speed,
     language: languageCode(prefs.language ?? config.language),
     preferences: prefs.preferences.slice(0, 3000),
