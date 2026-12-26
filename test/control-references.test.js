@@ -247,7 +247,8 @@ test("mixed plans and embellished, missing or invented references are rejected b
   const { observe, events } = setup();
   for (const batch of [
     (s) => s,
-    (s) => [s, { action: "wait" }],
+    (s) => [s, { action: "click", x: 10, y: 20, effect: "none" }],
+    (s) => [s, { action: "wait" }, { action: "wait" }, { action: "wait" }, { action: "wait" }],
     (s) => [{ action: "type", text: "hello" }, s],
     (s) => [{ ...s, x: 10, y: 20 }],
     (s) => [{ ...s, action: "click" }],
@@ -492,4 +493,47 @@ test("the chat tool receives opaque refs and can use a fresh ref end to end", as
   assert.match(JSON.stringify(turns[0].tools), /click_control/);
   assert.doesNotMatch(JSON.stringify(turns), /private-control|private-window/);
   assert.equal(events.filter((e) => e.method === "press").length, 1);
+});
+
+// Fix 5: one call can click a field by ref, then type and press Enter.
+test("a ref click can carry typing and keys in the same call", async () => {
+  const { observe, events } = setup({
+    controls: [{ ...button, role: "textbox", name: "Search" }],
+    reviewMode: () => "never",
+  });
+  const { run, step } = await observe();
+  const typing = { action: "type", text: "weather", effect: "none" };
+  const enter = { action: "press", text: "enter", effect: "none" };
+  await run([step, typing, enter]);
+  assert.deepEqual(events.find((e) => e.method === "dispatch").steps, [
+    { action: "click", effect: "none", x: 340, y: 70 },
+    typing,
+    enter,
+  ]);
+});
+
+// Fix 3: a control that moved a moment later is found again quietly.
+test("a ref click that no longer matches looks once more and finds the control", async () => {
+  let looks = 0;
+  const moved = { ...button, x: 320 };
+  const { observe, events, guard } = setup({
+    reviewMode: () => "never",
+    matches: (target) => target.control.x === 320,
+  });
+  const { run, step } = await observe();
+  guard.access.run = (async (original) => {
+    const wrapped = async (method, target) => {
+      if (method === "snapshot") {
+        looks++;
+        return { window: "private-window", controls: [moved] };
+      }
+      return original(method, target);
+    };
+    return wrapped;
+  })(guard.access.run.bind(guard.access));
+  guard.access.run = await guard.access.run;
+  await run([step]);
+  assert.equal(looks, 1);
+  const pressed = events.filter((e) => e.method === "press");
+  assert.equal(pressed.at(-1).target.control.x, 320);
 });

@@ -25,9 +25,13 @@ function detailRect(width, height, { x, y, w, h }) {
   };
 }
 
+// Fix 6: the whole-screen picture is 1024 pixels on its long side instead of
+// 1440. The list of controls carries the exact places, and a close-up (zoom)
+// keeps full detail, so the AI gets about half the image to read.
+const frameEdge = 1024;
 function drawScreen(canvas, source, rect, detail = false) {
   const { x, y, width, height } = rect;
-  const scale = Math.min(1, 1440 / Math.max(width, height));
+  const scale = Math.min(1, (detail ? 1440 : frameEdge) / Math.max(width, height));
   const w = Math.max(1, Math.round(width * scale));
   const h = Math.max(1, Math.round(height * scale));
   if (canvas.width !== w) canvas.width = w;
@@ -53,4 +57,4 @@ function detailSample(canvas, video, box) {
   }
 }
 if (typeof module !== "undefined")
-  module.exports = { detailRect, drawScreen, detailSample };
+  module.exports = { detailRect, drawScreen, detailSample, frameEdge };

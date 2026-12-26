@@ -407,9 +407,15 @@ function referenceStep(steps) {
   // never trigger the provider's automatic correction of malformed lists.
   if (usesReference(steps)) throw Error("Unsupported action");
   if (!Array.isArray(steps) || !steps.some(usesReference)) return null;
-  const [step] = steps;
+  const [step, ...rest] = steps;
+  // Fix 5: a click on a control by ref can be followed by up to three steps
+  // that need no new picture to aim: typing, keys and waits (click the search
+  // box, type, press Enter). Another click still needs a new look.
   if (
-    steps.length !== 1 ||
+    rest.length > 3 ||
+    rest.some(
+      (s) => usesReference(s) || !["type", "press", "wait"].includes(s?.action),
+    ) ||
     step?.action !== "click_control" ||
     typeof step.ref !== "string" ||
     !/^c[0-9a-f]{12}-[1-9][0-9]?$/.test(step.ref) ||
@@ -423,6 +429,7 @@ function modelSteps(steps, client, binding) {
   if (!referenceStep(steps)) return validateModel(steps);
   if (!supportsReferences(client) || typeof binding !== "function")
     throw Error("Unsupported action");
+  if (steps.length > 1) validateModel(steps.slice(1));
   return steps;
 }
 function modelTool(client, zoomInstructions = "") {
@@ -440,7 +447,7 @@ function modelTool(client, zoomInstructions = "") {
     properties.ref = {
       type: "string",
       description:
-        "Only for click_control. Copy the exact ref from the latest full view. Use that step alone with effect and no coordinates.",
+        "Only for click_control. Copy the exact ref from the latest full view. Put it first, with effect and no coordinates. Up to three type, press or wait steps may follow it in the same call, for example click a search box by ref, type, press Enter. Nothing else may follow.",
     };
   }
   return {

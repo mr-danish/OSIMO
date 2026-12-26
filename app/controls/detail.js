@@ -2,7 +2,8 @@ const { validRegion } = require("../zoom");
 const { detailRect } = require("../screen-sample");
 const changed = "Paused · The target changed. Ask again.";
 
-function jpeg(img, quality = 78, edge = 1440) {
+// Fix 6: the same smaller edge as screen-sample.js for whole-screen pictures.
+function jpeg(img, quality = 78, edge = 1024) {
   const { width, height } = img.getSize();
   if (Math.max(width, height) > edge)
     img = img.resize(width >= height ? { width: edge } : { height: edge });
@@ -12,7 +13,7 @@ function jpeg(img, quality = 78, edge = 1440) {
 function compositorDetail(img, box) {
   const { width, height } = img.getSize();
   const { rect, region } = detailRect(width, height, box);
-  return { frame: jpeg(img), image: jpeg(img.crop(rect), 92), region };
+  return { frame: jpeg(img), image: jpeg(img.crop(rect), 92, 1440), region };
 }
 
 function displayKey({ id, scaleFactor, rotation, bounds }) {

@@ -616,15 +616,22 @@ class Guard {
       const request = referenceStep(steps);
       if (request) {
         if (region) stale();
-        const { item, step } = target(request, refs);
-        if ((await this.access.run("matches", item.target)) !== true) stale();
+        let { item, step } = target(request, refs);
+        if ((await this.access.run("matches", item.target)) !== true) {
+          // Fix 3: most pauses are a page that settled a moment later. Look
+          // once more, quietly, and find the same control again. Nothing has
+          // been sent yet, and review, takeover and every later check stay.
+          const found = await this.findAgain(item, step, check);
+          if (!found) stale();
+          ({ item, step } = found);
+        }
         check();
         if (capture.observation !== this.observation) stale();
         // Use the regular click path for review, takeover and postconditions.
         // Carry the exact chosen control privately, outside the action data.
         capture.goal = { step, item };
         try {
-          return await dispatch([step], check);
+          return await dispatch([step, ...steps.slice(1)], check);
         } finally {
           capture.goal = null;
         }
@@ -640,10 +647,48 @@ class Guard {
       if (!request) return steps;
       check();
       if (capture.used || capture.observation !== this.observation) stale();
-      return [target(request, capture.refs).step];
+      return [target(request, capture.refs).step, ...steps.slice(1)];
     };
     run.unsent = unsent;
     return run;
+  }
+  // The control the AI chose by ref, as it is now: the same ID, role and name,
+  // or else the only control with that role and name close by. It replaces the
+  // picture and the list of controls with fresh ones, so every later check
+  // compares against the screen as it is now. Null if it's really gone.
+  async findAgain(item, step, check) {
+    const { observation } = this;
+    if (!observation || item.number != null) return null;
+    await this.delay(250);
+    check();
+    const frame = await this.read();
+    check();
+    if (!frame || observation !== this.observation) return null;
+    const items = await this.map();
+    check();
+    const old = item.target.control;
+    const alike = (other) =>
+      other.role === item.role &&
+      other.name === item.name &&
+      !other.target.at === !item.target.at;
+    let again = items.find(
+      (other) => alike(other) && other.target.control.id === old.id,
+    );
+    if (!again) {
+      const near = items.filter(
+        (other) =>
+          alike(other) &&
+          Math.abs(other.x - item.x) + Math.abs(other.y - item.y) <= 60,
+      );
+      again = near.length === 1 ? near[0] : null;
+    }
+    if (!again || (await this.access.run("matches", again.target)) !== true)
+      return null;
+    check();
+    if (observation !== this.observation) return null;
+    observation.frame = frame;
+    observation.map = Promise.resolve(items);
+    return { item: again, step: { ...step, ...center(again) } };
   }
   // An app can react after the time it was given. Its result still counts then.
   notice(frame) {
@@ -889,8 +934,17 @@ class Guard {
         }
         this.aimed = at;
       }
+      // Fix 2: a click on a control that accessibility confirmed allows about
+      // twice as much of the patch to change as before (0.6% instead of 0.3%),
+      // enough for a caret or a badge count, but a whole new icon still stops it.
       const same =
-        this.patchMatches(frame, now, step, area) ||
+        this.patchMatches(
+          frame,
+          now,
+          step,
+          area,
+          click && item?.target?.control ? 0.006 : undefined,
+        ) ||
         (await this.lively(before, step, now, area));
       if (same) break;
       if (same === null) looks = 1;

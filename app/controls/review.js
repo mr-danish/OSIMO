@@ -61,7 +61,10 @@ function region(frame, step, marker, area) {
 }
 // A text box is small, so it gets what a click's patch gets.
 const few = 78;
-function patchMatches(old, current, step, area) {
+// `share` lets a caller that already confirmed the control through
+// accessibility accept more change, such as a hover color (fix 2). Without it
+// the old strict limit holds, so noticing what a step did stays as sensitive.
+function patchMatches(old, current, step, area, share) {
   if (!old || !current) return false;
   if (old === current) return !nativeImage.createFromDataURL(old).isEmpty();
   const a = region(old, step, null, area),
@@ -74,10 +77,13 @@ function patchMatches(old, current, step, area) {
   if (!first.length || first.length !== second.length) return false;
   // Ignore small JPEG fluctuations and a blinking caret, not a new button.
   let different = 0;
-  const limit = Math.min(
-    320,
-    Math.max(area ? few : 0, Math.ceil((first.length / 4) * 0.003)),
-  );
+  const limit =
+    share > 0.003
+      ? Math.ceil((first.length / 4) * Math.min(share, 0.05))
+      : Math.min(
+          320,
+          Math.max(area ? few : 0, Math.ceil((first.length / 4) * 0.003)),
+        );
   for (let i = 0; i < first.length; i += 4)
     if (differs(first, second, i) && ++different > limit) return false;
   return true;
