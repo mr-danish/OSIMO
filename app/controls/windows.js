@@ -352,15 +352,15 @@ function createAdapter(
       return pressOnPage(options);
     },
   };
+  // A page button is clicked through the page, after the same last check
+  // that a native press gets.
   async function pressOnPage(options) {
-    {
-      const known = await onPage(options);
-      if (!known) return false;
-      if (options.check && (await options.check()) === false) return false;
-      if (options.signal?.aborted) return false;
-      const clicked = await chrome.click(known.ref);
-      return clicked?.ok === true;
-    }
+    const known = await onPage(options);
+    if (!known) return false;
+    if (options.check && (await options.check()) === false) return false;
+    if (options.signal?.aborted) return false;
+    const clicked = await chrome.click(known.ref);
+    return clicked?.ok === true;
   }
 }
 
