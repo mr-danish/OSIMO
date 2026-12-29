@@ -53,7 +53,7 @@ const execArgs = (value) => {
 
 test("Linux writes an XDG autostart entry for the AppImage and removes it", () => {
   const xdg = temp();
-  const appimage = "/home/u/Apps/Opensky-0.6.3-linux-x64.AppImage";
+  const appimage = "/home/u/Apps/OSIMO-0.6.3-linux-x64.AppImage";
   const login = new Login({
     platform: "linux",
     env: { XDG_CONFIG_HOME: xdg, APPIMAGE: appimage },
@@ -65,11 +65,11 @@ test("Linux writes an XDG autostart entry for the AppImage and removes it", () =
   const text = fs.readFileSync(desktop(xdg), "utf8");
   assert.match(text, /^\[Desktop Entry\]\n/);
   assert.match(text, /^Type=Application$/m);
-  assert.match(text, /^Name=Opensky$/m);
+  assert.match(text, /^Name=OSIMO$/m);
   assert.match(text, new RegExp(`^Exec="${appimage}" ${LOGIN_FLAG}$`, "m"));
   assert.match(text, /^Terminal=false$/m);
   assert.match(text, /^X-GNOME-Autostart-enabled=true$/m);
-  assert.match(text, /^X-Opensky-Managed=true$/m);
+  assert.match(text, /^X-OSIMO-Managed=true$/m);
   login.set(false);
   assert.equal(login.enabled(), false);
   assert.equal(fs.existsSync(desktop(xdg)), false);
@@ -82,7 +82,7 @@ test("Linux still starts at login after an update renamed the AppImage", () => {
   const xdg = temp();
   const apps = path.join(temp(), "My $10 apps 100%");
   fs.mkdirSync(apps);
-  const file = (version) => path.join(apps, `Opensky-${version}.AppImage`);
+  const file = (version) => path.join(apps, `OSIMO-${version}.AppImage`);
   const login = (APPIMAGE, isPackaged = true) =>
     new Login({
       app: { isPackaged },
@@ -123,7 +123,7 @@ test("Linux leaves an entry that's off, changed or someone else's alone", (t) =>
   const login = new Login({
     app: { isPackaged: true },
     platform: "linux",
-    env: { XDG_CONFIG_HOME: xdg, APPIMAGE: "/gone/Opensky-0.9.11.AppImage" },
+    env: { XDG_CONFIG_HOME: xdg, APPIMAGE: "/gone/OSIMO-0.9.11.AppImage" },
   });
   // Nobody turned it on.
   login.repair();
@@ -134,7 +134,7 @@ test("Linux leaves an entry that's off, changed or someone else's alone", (t) =>
     .replace(/0\.9\.11/, "0.9.10");
   for (const text of [
     own.replace("enabled=true", "enabled=false"),
-    own.replace("X-Opensky-Managed=true\n", ""),
+    own.replace("X-OSIMO-Managed=true\n", ""),
     own.replace("Exec=", "Exec=env LANG=C "),
     own.replace(LOGIN_FLAG, LOGIN_FLAG + " --verbose"),
     own.replace(/^Exec=.*\n/m, ""),
@@ -147,10 +147,10 @@ test("Linux leaves an entry that's off, changed or someone else's alone", (t) =>
   fs.writeFileSync(desktop(xdg), own);
   login.repair();
   assert.deepEqual(execArgs(execValue(xdg)), [
-    "/gone/Opensky-0.9.11.AppImage",
+    "/gone/OSIMO-0.9.11.AppImage",
     LOGIN_FLAG,
   ]);
-  // A broken path must not stop Opensky from opening.
+  // A broken path must not stop OSIMO from opening.
   fs.rmSync(path.dirname(desktop(xdg)), { recursive: true });
   fs.writeFileSync(path.dirname(desktop(xdg)), "");
   login.repair();
@@ -229,21 +229,21 @@ test("Linux resolves unpackaged Electron, quoting and default XDG home", () => {
     });
 });
 
-test("an entry Opensky did not create is preserved and never claimed", () => {
+test("an entry OSIMO did not create is preserved and never claimed", () => {
   const xdg = temp();
   const file = desktop(xdg);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const mine = [
     "[Desktop Entry]",
     "Type=Application",
-    "Name=Opensky",
+    "Name=OSIMO",
     "Exec=/opt/custom/opensky --my-own-flag",
     "Hidden=true",
     "",
   ].join("\n");
   fs.writeFileSync(file, mine);
   const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
-  // A disabled entry with a custom Exec is not Opensky's, so it stays off.
+  // A disabled entry with a custom Exec is not OSIMO's, so it stays off.
   assert.equal(login.enabled(), false);
   assert.throws(() => login.set(true), /did not create/);
   login.set(false);
@@ -299,7 +299,7 @@ test("a broken autostart path reports an error and stays untouched", (t) => {
   else assert.equal(fs.readFileSync(wrong, "utf8"), "not a folder");
 });
 
-test("a disabled Opensky entry reports off and turning it off removes it", () => {
+test("a disabled OSIMO entry reports off and turning it off removes it", () => {
   const xdg = temp();
   const login = new Login({ platform: "linux", env: { XDG_CONFIG_HOME: xdg } });
   for (const line of ["Hidden=true", "X-GNOME-Autostart-enabled=false"]) {
@@ -309,7 +309,7 @@ test("a disabled Opensky entry reports off and turning it off removes it", () =>
       .replace("X-GNOME-Autostart-enabled=true", line);
     fs.writeFileSync(desktop(xdg), entry);
     assert.equal(login.enabled(), false, line);
-    // Turning it on again rewrites a live entry Opensky owns.
+    // Turning it on again rewrites a live entry OSIMO owns.
     login.set(true);
     assert.equal(login.enabled(), true, line);
     fs.writeFileSync(desktop(xdg), entry);
@@ -327,7 +327,7 @@ test("Windows reports an entry disabled in Task Manager as off", () => {
   const login = new Login({
     platform: "win32",
     app,
-    execPath: "C:\\Opensky.exe",
+    execPath: "C:\\OSIMO.exe",
   });
   assert.equal(login.enabled(), false);
 });
@@ -352,7 +352,7 @@ function fakeApp(initial = { openAtLogin: false }) {
 
 test("Windows login items use the packaged executable and --login at get and set", () => {
   const app = fakeApp();
-  const execPath = "C:\\Program Files\\Opensky\\Opensky.exe";
+  const execPath = "C:\\Program Files\\OSIMO\\OSIMO.exe";
   const login = new Login({
     platform: "win32",
     app,
@@ -407,7 +407,7 @@ test("macOS uses Electron mainAppService login item and does not rely on a flag"
   const login = new Login({
     platform: "darwin",
     app,
-    argv: ["/Applications/Opensky.app"],
+    argv: ["/Applications/OSIMO.app"],
   });
   assert.equal(login.available(), true);
   login.set(true);

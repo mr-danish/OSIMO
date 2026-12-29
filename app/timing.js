@@ -1,5 +1,5 @@
 // Fix 10: one line per request with how long each stage took, so it's clear
-// which part is slow on this computer. Written to turns.jsonl in Opensky's own
+// which part is slow on this computer. Written to turns.jsonl in OSIMO's own
 // settings folder. Only times and counts are kept: no words, no pictures.
 const fs = require("node:fs");
 const { join } = require("node:path");

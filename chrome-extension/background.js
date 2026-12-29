@@ -1,7 +1,7 @@
-// Opensky page reader (fix 4). Opensky asks; this answers with the page's
+// OSIMO page reader (fix 4). OSIMO asks; this answers with the page's
 // clickable elements and their places, or clicks one by its ref. It never sends
 // what is typed in a field, and never a password box.
-const host = "com.opensky.chrome";
+const host = "com.osimo.chrome";
 let port = null;
 
 // What the popup shows. Kept in session storage, so a sleeping service worker
@@ -28,14 +28,14 @@ function connect() {
   port.onDisconnect.addListener(() => {
     const why = chrome.runtime.lastError?.message || "";
     port = null;
-    // "Specified native messaging host not found" means Opensky isn't
+    // "Specified native messaging host not found" means OSIMO isn't
     // installed, or hasn't started once since it was installed.
     setState(/not found/i.test(why) ? "no-host" : "disconnected", why);
   });
 }
 
 // A service worker sleeps after a while and its timers stop. An alarm wakes
-// it again, so it keeps trying until Opensky is there.
+// it again, so it keeps trying until OSIMO is there.
 chrome.alarms.create("opensky-reconnect", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(() => connect());
 chrome.runtime.onStartup.addListener(connect);
@@ -150,7 +150,7 @@ function readPage() {
       ].includes(type)
     )
       return "textbox";
-    // Links count as buttons, so Opensky clicks them through the page by ref
+    // Links count as buttons, so OSIMO clicks them through the page by ref
     // instead of aiming the mouse.
     return "button";
   };

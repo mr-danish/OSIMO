@@ -1,10 +1,10 @@
-// Opensky page reader relay. Chrome (or Edge) starts this program for the
-// Opensky page reader extension and talks to it on standard input and output:
+// OSIMO page reader relay. Chrome (or Edge) starts this program for the
+// OSIMO page reader extension and talks to it on standard input and output:
 // each message is a 4-byte length and then JSON. It passes each message on, one
-// line each, to the running Opensky app over a local named pipe, and passes
-// Opensky's answers back. It reads nothing else, keeps nothing, and stops when
-// Chrome closes its input. Opensky writes the pipe name and a one-time key to
-// %LOCALAPPDATA%\Opensky\chrome\bridge.json each time it starts.
+// line each, to the running OSIMO app over a local named pipe, and passes
+// OSIMO's answers back. It reads nothing else, keeps nothing, and stops when
+// Chrome closes its input. OSIMO writes the pipe name and a one-time key to
+// %LOCALAPPDATA%\OSIMO\chrome\bridge.json each time it starts.
 using System;
 using System.IO;
 using System.IO.Pipes;
@@ -13,8 +13,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: AssemblyTitle("Opensky page reader relay")]
-[assembly: AssemblyProduct("Opensky")]
+[assembly: AssemblyTitle("OSIMO page reader relay")]
+[assembly: AssemblyProduct("OSIMO")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 public static class Relay {
@@ -26,7 +26,7 @@ public static class Relay {
 
   static string Folder() {
     var local = Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "";
-    return Path.Combine(local, "Opensky", "chrome");
+    return Path.Combine(local, "OSIMO", "chrome");
   }
 
   static void Log(string text) {
@@ -46,7 +46,7 @@ public static class Relay {
     }
   }
 
-  // Connects to Opensky, again and again while Chrome keeps this running.
+  // Connects to OSIMO, again and again while Chrome keeps this running.
   static void Connect() {
     while (true) {
       try {
@@ -59,15 +59,15 @@ public static class Relay {
         var writer = new StreamWriter(client, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
         writer.WriteLine("{\"hello\":\"" + token + "\"}");
         lock (pipeLock) { pipe = client; toApp = writer; }
-        Log("connected to Opensky");
+        Log("connected to OSIMO");
         ToChrome("{\"relay\":\"connected\"}");
         var reader = new StreamReader(client, new UTF8Encoding(false));
         string line;
         while ((line = reader.ReadLine()) != null)
           if (line.Length > 0) ToChrome(line);
-        Log("Opensky closed the connection");
+        Log("OSIMO closed the connection");
       } catch (Exception e) {
-        Log("waiting for Opensky: " + e.GetType().Name);
+        Log("waiting for OSIMO: " + e.GetType().Name);
       }
       lock (pipeLock) { pipe = null; toApp = null; }
       try { ToChrome("{\"relay\":\"waiting\"}"); } catch (Exception) { Environment.Exit(0); }
@@ -104,7 +104,7 @@ public static class Relay {
         if (toApp != null) {
           try { toApp.WriteLine(json); } catch (Exception) {}
         } else if (json.Contains("\"type\":\"ping\"") || json.Contains("\"id\"")) {
-          // Opensky isn't there, so nothing can answer. Say so at once.
+          // OSIMO isn't there, so nothing can answer. Say so at once.
           var id = Regex.Match(json, "\"id\"\\s*:\\s*(\\d+)").Groups[1].Value;
           if (id.Length > 0) ToChrome("{\"id\":" + id + ",\"error\":\"no-app\"}");
         }

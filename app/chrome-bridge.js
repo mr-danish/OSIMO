@@ -1,6 +1,6 @@
-// Fix 4: talk to the Opensky page reader extension in the person's own Chrome
+// Fix 4: talk to the OSIMO page reader extension in the person's own Chrome
 // (or Edge). Chrome starts the small relay in resources/chrome-host, which
-// connects to this local pipe with a one-time key. Then Opensky can list the
+// connects to this local pipe with a one-time key. Then OSIMO can list the
 // page's buttons, links and fields with their exact places in about 10 to 50 ms,
 // and click one by its ref, instead of reading pixels.
 const crypto = require("node:crypto");
@@ -10,14 +10,14 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
-const hostName = "com.opensky.chrome";
+const hostName = "com.osimo.chrome";
 // Fixed by the "key" in chrome-extension/manifest.json.
 const extensionId = "ganpdkjiiahpokbijijkhijnkkebcocm";
 
 const defaultFolder = () =>
   path.join(
     process.env.LOCALAPPDATA || path.join(os.homedir(), ".local", "share"),
-    "Opensky",
+    "OSIMO",
     "chrome",
   );
 const pipeName = (id) => `opensky-chrome-${id}`;
@@ -137,19 +137,19 @@ class ChromeBridge {
     if (!(await this.ready))
       return {
         ok: false,
-        detail: "Opensky couldn’t open its local connection.",
+        detail: "OSIMO couldn’t open its local connection.",
       };
     if (this.registered === false)
       return {
         ok: false,
         detail:
-          "Opensky couldn’t tell Chrome where its relay is. Reinstall Opensky.",
+          "OSIMO couldn’t tell Chrome where its relay is. Reinstall OSIMO.",
       };
     if (!this.connected)
       return {
         ok: false,
         detail:
-          "Not connected. Load the Opensky page reader in chrome://extensions, then click its icon.",
+          "Not connected. Load the OSIMO page reader in chrome://extensions, then click its icon.",
       };
     const answer = await this.request("ping");
     return answer?.pong
@@ -191,7 +191,7 @@ function registerHost(
     JSON.stringify(
       {
         name: hostName,
-        description: "Opensky page reader",
+        description: "OSIMO page reader",
         path: hostPath,
         type: "stdio",
         allowed_origins: [`chrome-extension://${extensionId}/`],

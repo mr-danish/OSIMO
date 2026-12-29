@@ -16,8 +16,8 @@ using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Automation;
 
-[assembly: AssemblyTitle("Opensky screen controls")]
-[assembly: AssemblyProduct("Opensky")]
+[assembly: AssemblyTitle("OSIMO screen controls")]
+[assembly: AssemblyProduct("OSIMO")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 public sealed class ControlInfo {
@@ -86,7 +86,7 @@ public sealed class ActiveWindow {
   public List<ControlInfo> controls = new List<ControlInfo>();
   public bool truncated;
   public bool pointerOnly;
-  // Where a browser's page is, in physical pixels, so the Opensky page reader
+  // Where a browser's page is, in physical pixels, so the OSIMO page reader
   // can put the page's own buttons in the right place on screen.
   public Place document;
   readonly IntPtr handle;
@@ -382,7 +382,7 @@ public sealed class ActiveWindow {
   }
 }
 
-// Reads one request per line from Opensky and answers on its own output. It has
+// Reads one request per line from OSIMO and answers on its own output. It has
 // no window, opens no files and no connections, and ends with its input.
 public static class Helper {
   static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 1 << 20 };

@@ -281,7 +281,7 @@ test("AIs that button names don’t help never get them, whatever was saved", as
       await command({}, "Describe this picture");
       const on = shared && shareControls;
       assert.equal(client.controlRefs, on, provider);
-      // Opensky still reads them on this computer for its own checks.
+      // OSIMO still reads them on this computer for its own checks.
       assert.equal(await client.observe({}), on ? "names" : "", provider);
       assert.equal(await client.observe({}, false), "", provider);
       // Settings only offers a switch that does something.

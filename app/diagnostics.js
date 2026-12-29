@@ -47,10 +47,10 @@ async function computerCheck({
     restricted
       ? "One window only is on. Screen test skipped."
       : platform === "win32"
-        ? "Opensky couldn’t see the screen. Check screen capture in Windows Settings."
+        ? "OSIMO couldn’t see the screen. Check screen capture in Windows Settings."
         : platform === "linux" && available(permissions.screen)
-          ? "Opensky couldn’t see the screen."
-          : "Turn on screen access and reopen Opensky.",
+          ? "OSIMO couldn’t see the screen."
+          : "Turn on screen access and reopen OSIMO.",
   );
   if (restricted) rows[0].skipped = true;
   const monitor = await probe(display);
@@ -104,7 +104,7 @@ async function computerCheck({
     );
   if (voice === "off" || (voice === "remote" && available(permissions.mic)))
     rows.at(-1).skipped = true;
-  // opensky-fast: whether the Opensky page reader in Chrome is connected.
+  // opensky-fast: whether the OSIMO page reader in Chrome is connected.
   if (chrome) {
     const state = await probe(chrome);
     add(

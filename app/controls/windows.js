@@ -76,7 +76,7 @@ function snapshotData(value, named) {
 // The same control, allowing a small move or resize. Apps re-lay out all the
 // time (a scrollbar appears, a toolbar wraps, Chrome reflows a page by a
 // pixel), and an exact box match paused far too often. It still has to be the
-// same element (ID), role, name and state, and the point Opensky aims at, the
+// same element (ID), role, name and state, and the point OSIMO aims at, the
 // old center, still has to be inside it.
 function closeEnough(current, expected, slack = 12) {
   if (!current || !expected) return false;
@@ -290,7 +290,7 @@ function createAdapter(
       }
     });
   }
-  // Fix 4: when Chrome is in front and the Opensky page reader extension is
+  // Fix 4: when Chrome is in front and the OSIMO page reader extension is
   // there, the page's own buttons, links and fields come from the page, and
   // its buttons are clicked through the page by ref. Chrome's toolbar and tabs
   // still come from UI Automation. Without the extension nothing changes.

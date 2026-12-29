@@ -133,7 +133,7 @@ class Access {
   }
 }
 
-// Fix 4: the bridge to the Opensky page reader extension, on Windows only.
+// Fix 4: the bridge to the OSIMO page reader extension, on Windows only.
 function chromeBridge() {
   if (process.env.OPENSKY_CHROME_READER === "0") return undefined;
   const { ChromeBridge, registerHost } = require("../chrome-bridge");

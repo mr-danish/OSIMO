@@ -10,7 +10,7 @@ const { translate } = require("../app/i18n");
 const release = (version, ...names) => ({
   tag_name: "v" + version,
   assets: names.map((name) => ({
-    name: name.startsWith("latest") ? name : "Opensky-" + version + "-" + name,
+    name: name.startsWith("latest") ? name : "OSIMO-" + version + "-" + name,
     state: "uploaded",
   })),
 });
@@ -19,7 +19,7 @@ const manifest = {
   version: "0.10.1",
   files: [
     {
-      url: "Opensky-0.10.1-mac-arm64.zip",
+      url: "OSIMO-0.10.1-mac-arm64.zip",
       sha512: Buffer.alloc(64).toString("base64"),
     },
   ],
@@ -142,7 +142,7 @@ test("Chinese update prompts preserve version numbers and the choice to defer", 
     });
     await client.check();
     assert.equal(prompt.action, download);
-    assert.match(prompt.title, /Opensky 0\.10\.1/);
+    assert.match(prompt.title, /OSIMO 0\.10\.1/);
     assert.match(prompt.text, /0\.6\.2/);
     assert.deepEqual(events, []);
   }
@@ -213,7 +213,7 @@ test("quitting still installs the update after the timers stop", async () => {
   client.schedule(false);
   assert.equal(engine.autoInstallOnAppQuit, false);
 });
-test("a restart waits until Opensky has nothing to do", async () => {
+test("a restart waits until OSIMO has nothing to do", async () => {
   let busy = true;
   const { client, events } = await daily([true], { busy: () => busy });
   await client.check(false);
@@ -285,7 +285,7 @@ test("Check now joins a download that already started", async () => {
   await started.promise;
   shown.length = 0;
   await client.check();
-  assert.deepEqual(shown, [["Getting Opensky 0.10.1", 0]]);
+  assert.deepEqual(shown, [["Getting OSIMO 0.10.1", 0]]);
   file.resolve();
   await check;
   assert.deepEqual(events, [address, "Restart", "stop", "install"]);
@@ -312,8 +312,8 @@ test("Check now preserves progress when joining an in-progress download", async 
   await client.check();
   assert.equal(client.percent, 65);
   assert.deepEqual(shown, [
-    ["Getting Opensky 0.10.1", 0],
-    ["Getting Opensky 0.10.1", 65],
+    ["Getting OSIMO 0.10.1", 0],
+    ["Getting OSIMO 0.10.1", 65],
   ]);
   file.resolve();
   await check;
@@ -343,8 +343,8 @@ test("an update that gets a new file name on Linux says so", async () => {
     if (event === "appimage-filename-updated") renamed = listener;
   };
   await client.check(false);
-  renamed("/apps/Opensky-0.10.1-linux-x64.AppImage");
-  assert.deepEqual(names, ["/apps/Opensky-0.10.1-linux-x64.AppImage"]);
+  renamed("/apps/OSIMO-0.10.1-linux-x64.AppImage");
+  assert.deepEqual(names, ["/apps/OSIMO-0.10.1-linux-x64.AppImage"]);
 });
 test("turning it off during the check stops before the download", async () => {
   const { client, events, offers } = await daily([], {
@@ -359,7 +359,7 @@ test("turning it off during the check stops before the download", async () => {
 });
 test("only an installed copy replaces itself", () => {
   const files = new Set([
-    "/Programs/Opensky/Uninstall Opensky.exe",
+    "/Programs/OSIMO/Uninstall OSIMO.exe",
     "/home/sam/Apps",
   ]);
   const installs = (platform, execPath, env = {}) =>
@@ -370,21 +370,21 @@ test("only an installed copy replaces itself", () => {
       exists: (file) => files.has(file.replaceAll("\\", "/")),
       writable: (folder) => files.has(folder),
     });
-  const app = "Opensky.app/Contents/MacOS/Opensky";
+  const app = "OSIMO.app/Contents/MacOS/OSIMO";
   assert.ok(installs("darwin", "/Applications/" + app));
   // A disk image, or a download macOS runs from a read-only copy.
-  assert.ok(!installs("darwin", "/Volumes/Opensky/" + app));
+  assert.ok(!installs("darwin", "/Volumes/OSIMO/" + app));
   assert.ok(!installs("darwin", "/private/var/x/AppTranslocation/1/d/" + app));
-  assert.ok(installs("win32", "/Programs/Opensky/Opensky.exe"));
-  assert.ok(!installs("win32", "/Downloads/Opensky/Opensky.exe"));
+  assert.ok(installs("win32", "/Programs/OSIMO/OSIMO.exe"));
+  assert.ok(!installs("win32", "/Downloads/OSIMO/OSIMO.exe"));
   const image = (folder) =>
-    installs("linux", "/tmp/opensky", { APPIMAGE: folder + "/Opensky" });
+    installs("linux", "/tmp/opensky", { APPIMAGE: folder + "/OSIMO" });
   assert.ok(image("/home/sam/Apps"));
   assert.ok(!image("/opt"));
   assert.ok(!installs("linux", "/opt/opensky/opensky"));
 });
 
-test("GitHub hears nothing until Opensky has said it checks", async (t) => {
+test("GitHub hears nothing until OSIMO has said it checks", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const asked = (choice, packaged = true) => {
     let requests = 0;
@@ -486,7 +486,7 @@ test("download progress ignores non-finite percentages and clamps valid ones", a
   });
   await client.check();
   // Once when the download starts, then for every valid number.
-  const text = "Getting Opensky 0.10.1";
+  const text = "Getting OSIMO 0.10.1";
   assert.deepEqual(progress, [
     [text, 0],
     [text, 0],

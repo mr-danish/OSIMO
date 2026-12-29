@@ -1,23 +1,23 @@
 const text = {
   connected: [
-    "Connected to Opensky",
-    "Opensky can read and click this page.",
+    "Connected to OSIMO",
+    "OSIMO can read and click this page.",
     "ok",
   ],
-  starting: ["Connecting…", "Starting the Opensky relay.", ""],
+  starting: ["Connecting…", "Starting the OSIMO relay.", ""],
   "no-app": [
-    "Opensky isn't running",
-    "Start Opensky. The extension connects by itself within a few seconds.",
+    "OSIMO isn't running",
+    "Start OSIMO. The extension connects by itself within a few seconds.",
     "bad",
   ],
   "no-host": [
-    "Opensky isn't set up for Chrome yet",
-    "Install Opensky and start it once, then press Try again.",
+    "OSIMO isn't set up for Chrome yet",
+    "Install OSIMO and start it once, then press Try again.",
     "bad",
   ],
   disconnected: [
     "Not connected",
-    "Press Try again. If it stays, restart Opensky.",
+    "Press Try again. If it stays, restart OSIMO.",
     "bad",
   ],
 };

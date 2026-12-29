@@ -46,7 +46,7 @@ function crossings(data) {
 // A loud block that sounds like a vowel: the part of speech noise rarely has.
 const voicedBlock = (data, loud) => loud && crossings(data) < 0.3;
 // A clip with less voiced sound than this (0.08 s) is noise, not a command,
-// whatever Whisper makes of it. Opensky ignores it without a word.
+// whatever Whisper makes of it. OSIMO ignores it without a word.
 const voicedBlocks = 4;
 // A fan or a hissing headset can stay above the fixed limit all day, and then
 // no request ever seems to end. Speech always has gaps, so the quietest moments

@@ -1,16 +1,16 @@
 {
-  "name": "opensky",
-  "productName": "Opensky",
-  "version": "0.9.16-fast.2",
+  "name": "osimo",
+  "productName": "OSIMO",
+  "version": "1.0.0",
   "private": true,
-  "description": "Control your desktop by voice or text",
-  "author": "Saad Kamal and Opensky contributors",
+  "description": "OSIMO (Open Source Interactive Machine Operator): control your desktop by voice or text",
+  "author": "Muhammad Danish (OSIMO), based on OpenSky by Saad Kamal and Opensky contributors",
   "main": "app/main.js",
   "scripts": {
     "start": "node scripts/start.js",
     "cli": "node bin/opensky-cli.js",
     "test": "node --test",
-    "pack": "npm run servers && electron-builder --dir --config.appId=app.opensky.desktop.dev --config.mac.extendInfo.CFBundleDisplayName=\"Opensky Dev\"",
+    "pack": "npm run servers && electron-builder --dir --config.appId=app.osimo.desktop.dev --config.mac.extendInfo.CFBundleDisplayName=\"OSIMO Dev\"",
     "dist": "npm run servers && electron-builder",
     "servers": "node scripts/whisper.js && node scripts/llama.js && node scripts/windows-helper.js",
     "servers:arm64": "node scripts/whisper.js --arm64 && node scripts/llama.js --arm64",
@@ -26,7 +26,7 @@
     "design": "node scripts/design.js",
     "design:screens": "node scripts/start.js scripts/design-screens.js",
     "audit:deps": "node scripts/check-dependencies.js && npm audit --include=dev --include=optional --include=peer --audit-level=moderate && npm audit signatures",
-    "dist:linux": "electron-builder --linux AppImage --x64 --publish never --config.appImage.artifactName='Opensky-${version}-linux-x64.${ext}' && electron-builder --linux tar.gz --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never --config.appImage.artifactName='OSIMO-${version}-linux-x64.${ext}' && electron-builder --linux tar.gz --x64 --publish never",
     "test:chatgpt": "node scripts/start.js scripts/check-chatgpt.js",
     "test:gnome": "node scripts/start.js scripts/check-gnome.js",
     "test:gemini": "node scripts/check-gemini.js",
@@ -43,9 +43,9 @@
     "costs": "node scripts/costs.js"
   },
   "build": {
-    "appId": "app.opensky.desktop",
-    "copyright": "Copyright (c) 2026 Saad Kamal and Opensky contributors",
-    "buildVersion": "0.9.16.2",
+    "appId": "app.osimo.desktop",
+    "copyright": "Copyright (c) 2026 Muhammad Danish. Based on OpenSky, Copyright (c) 2026 Saad Kamal and Opensky contributors",
+    "buildVersion": "1.0.0.0",
     "files": [
       "app/**",
       "assets/**",
@@ -90,7 +90,7 @@
         "\\.(pak|bin|dat|car|asar|icns)$"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Opensky listens while voice control is active."
+        "NSMicrophoneUsageDescription": "OSIMO listens while voice control is active."
       },
       "files": [
         "app/**",
@@ -186,7 +186,7 @@
         "assets/icon.png"
       ]
     },
-    "artifactName": "Opensky-${version}-${os}-${arch}.${ext}",
+    "artifactName": "OSIMO-${version}-${os}-${arch}.${ext}",
     "extraResources": [
       "LICENSE"
     ],
@@ -198,7 +198,7 @@
       "oneClick": true,
       "perMachine": false,
       "packElevateHelper": false,
-      "artifactName": "Opensky-${version}-win-${arch}-Setup.exe"
+      "artifactName": "OSIMO-${version}-win-${arch}-Setup.exe"
     }
   },
   "devDependencies": {
@@ -219,11 +219,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/saadkamal/opensky.git"
+    "url": "git+https://github.com/mr-danish/opensky-fast.git"
   },
-  "homepage": "https://github.com/saadkamal/opensky",
+  "homepage": "https://github.com/mr-danish/opensky-fast",
   "bugs": {
-    "url": "https://github.com/saadkamal/opensky/issues"
+    "url": "https://github.com/mr-danish/opensky-fast/issues"
   },
   "engines": {
     "node": ">=22.13.0"

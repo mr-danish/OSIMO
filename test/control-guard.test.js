@@ -456,7 +456,7 @@ test("reducing model prompts never waives sensitive workflow approvals", async (
 
 test("if an approved target changes, or a native press fails, never retry with the pointer", async () => {
   for (const options of [
-    // It stays changed, however often Opensky looks.
+    // It stays changed, however often OSIMO looks.
     { screen: Array(9).fill("changed") },
     { press: () => false },
     {
@@ -565,7 +565,7 @@ test("a button check that the helper was too slow for leaves it to the picture",
     [null, "private-window", false],
     [false, "private-window", false],
     [
-      // An app that doesn't answer until Opensky gives up.
+      // An app that doesn't answer until OSIMO gives up.
       ({ signal }) =>
         new Promise((done) => signal.addEventListener("abort", () => done())),
       "private-window",

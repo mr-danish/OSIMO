@@ -54,7 +54,7 @@ function build() {
   fs.writeFileSync(stamp, id);
   return output;
 }
-// The relay that Chrome starts for the Opensky page reader extension (fix 4).
+// The relay that Chrome starts for the OSIMO page reader extension (fix 4).
 // A real program, because Chrome starts native hosts most reliably that way.
 const hostSource = join(__dirname, "../packaging/chrome-host/host.cs");
 function hostPath(arch = process.arch) {
