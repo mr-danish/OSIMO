@@ -450,9 +450,7 @@ test("with no free shortcut, setup names the menu bar on a Mac", () => {
     assert.equal(context.heading, "OSIMO is ready", platform);
     assert(
       live.textContent.startsWith(
-        "OSIMO is ready. Open it from the " +
-          place +
-          " whenever you need it.",
+        "OSIMO is ready. Open it from the " + place + " whenever you need it.",
       ),
       platform + ": " + live.textContent,
     );
