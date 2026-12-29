@@ -148,7 +148,7 @@ const {
   settledWindow,
 } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
-const { platformAccess } = require("./controls/platform");
+const { platformAccess, chromeReader } = require("./controls/platform");
 const { clickPatch, pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
 const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
@@ -1322,6 +1322,7 @@ setupHandler("testAccess", async (event) => {
   try {
     const report = await computerCheck({
       signal,
+      chrome: chromeReader() && (() => chromeReader().status()),
       permissions: permissionState(),
       restricted: windowOnly.active,
       capture: async () => {

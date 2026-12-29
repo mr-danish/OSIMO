@@ -55,10 +55,21 @@ function snapshotData(value, named) {
     return null;
   const controls = value.controls.map(item).filter(Boolean);
   if (new Set(controls.map((c) => c.id)).size !== controls.length) return null;
+  const doc = value.document;
+  const document =
+    doc &&
+    [doc.x, doc.y, doc.width, doc.height].every(
+      (n) => Number.isFinite(n) && Math.abs(n) <= 1_000_000,
+    ) &&
+    doc.width > 0 &&
+    doc.height > 0
+      ? { x: doc.x, y: doc.y, width: doc.width, height: doc.height }
+      : null;
   return {
     window: value.window,
     controls,
     ...(value.truncated && { truncated: true }),
+    ...(document && { document }),
   };
 }
 
@@ -284,26 +295,25 @@ function createAdapter(
   // its buttons are clicked through the page by ref. Chrome's toolbar and tabs
   // still come from UI Automation. Without the extension nothing changes.
   const pageRefs = new Map();
+  let lastPage = null;
   const page = require("../chrome-bridge");
   async function snapshot(options) {
     const plain = run("snapshot", options);
     if (!chrome?.connected || options?.named === true || options?.at)
       return plain;
-    const [found, seen, focus] = await Promise.all([
-      plain,
-      chrome.read(),
-      reader?.focus?.({ signal: options?.signal }),
-    ]);
-    if (
-      !found ||
-      !seen ||
-      options?.signal?.aborted ||
-      focus?.window !== found.window ||
-      !page.sameWindow(seen, focus.frame)
-    )
-      return found;
+    const [found, seen] = await Promise.all([plain, chrome.read()]);
+    // The window in front must be a browser with a page area, and the page the
+    // extension read must fit that area. The extension's own window must be
+    // the browser's focused one.
+    const fit = found && seen && page.fitsDocument(seen, found.document);
+    if (!fit || options?.signal?.aborted || seen.window?.focused === false) {
+      lastPage = null;
+      return found && { window: found.window, controls: found.controls };
+    }
     pageRefs.clear();
-    const inside = page.viewport(seen);
+    const mapped = { ...seen, ...fit };
+    lastPage = { window: found.window, fit };
+    const inside = page.viewport(mapped);
     const outside = found.controls.filter((c) => {
       const x = c.x + c.width / 2,
         y = c.y + c.height / 2;
@@ -315,7 +325,7 @@ function createAdapter(
       );
     });
     const fromPage = page
-      .pageControls(seen, pageRefs)
+      .pageControls(mapped, pageRefs)
       .map(item)
       .filter((c) => c && cleanName(c.name));
     const controls = [...outside, ...fromPage].slice(0, 96);
@@ -334,10 +344,12 @@ function createAdapter(
       chrome.at(known.ref),
       reader?.focus?.({ signal }),
     ]);
-    if (signal?.aborted || !now || now.gone || focus?.window !== window)
+    if (signal?.aborted || !now || now.gone || !Array.isArray(now.box))
       return null;
-    if (!now.focused || !now.origin || !(now.dpr > 0)) return null;
-    const box = page.toScreen(now.box, now);
+    // Keys or a click would go to another window now.
+    if (focus && focus.window !== window) return null;
+    if (lastPage?.window !== window) return null;
+    const box = page.toScreen(now.box, lastPage.fit);
     return closeEnough({ ...expected, ...box }, expected) ? known : null;
   }
   return {

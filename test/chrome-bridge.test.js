@@ -6,6 +6,7 @@ const os = require("node:os");
 const { join } = require("node:path");
 const {
   ChromeBridge,
+  fitsDocument,
   pageControls,
   sameWindow,
   toScreen,
@@ -116,7 +117,12 @@ test("a Chrome page's controls come from the page and its buttons are clicked by
     click: async (ref) => (clicks.push(ref), { ok: true }),
   };
   const reader = {
-    walk: async () => ({ window, controls: [toolbar, inPage] }),
+    walk: async () => ({
+      window,
+      controls: [toolbar, inPage],
+      // Chrome's page area as Windows reports it, in physical pixels.
+      document: { x: 150, y: 270, width: 1800, height: 1050 },
+    }),
     focus: async () => ({
       window,
       frame: { x: 138, y: 138, width: 1824, height: 1200 },
@@ -152,4 +158,20 @@ test("a Chrome page's controls come from the page and its buttons are clicked by
   });
   assert.equal(await adapter.press({ window, control: button }), false);
   assert.deepEqual(clicks, ["e1"]);
+});
+
+test("page zoom and display scaling come from the page area Windows reports", () => {
+  // 125% display scaling and 110% page zoom: 1200 CSS pixels fill 1650.
+  const doc = { x: 10, y: 120, width: 1650, height: 962.5 };
+  const fit = fitsDocument({ viewport: [1200, 700] }, doc);
+  assert.equal(fit.dpr, 1.375);
+  assert.deepEqual(toScreen([0, 0, 100, 40], { ...fit }), {
+    x: 10,
+    y: 120,
+    width: 138,
+    height: 55,
+  });
+  // Another app's document, or another tab size, doesn't fit.
+  assert.equal(fitsDocument({ viewport: [1200, 300] }, doc), null);
+  assert.equal(fitsDocument({ viewport: [1200, 700] }, null), null);
 });

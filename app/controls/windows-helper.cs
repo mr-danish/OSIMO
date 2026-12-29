@@ -86,6 +86,9 @@ public sealed class ActiveWindow {
   public List<ControlInfo> controls = new List<ControlInfo>();
   public bool truncated;
   public bool pointerOnly;
+  // Where a browser's page is, in physical pixels, so the Opensky page reader
+  // can put the page's own buttons in the right place on screen.
+  public Place document;
   readonly IntPtr handle;
   readonly Pixel? anchor;
   readonly int owner, self;
@@ -296,7 +299,18 @@ public sealed class ActiveWindow {
       new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
       new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ComboBox)));
 
+  void FindDocument() {
+    try {
+      var doc = root.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+      if (doc != null && !doc.Current.IsOffscreen) document = Place.From(doc.Current.BoundingRectangle);
+    } catch (Exception) {
+      document = null;
+    }
+  }
+
   public void Walk(bool named) {
+    if (!named) FindDocument();
     AutomationElementCollection found = null;
     try {
       using (cache.Activate()) found = root.FindAll(TreeScope.Descendants, wanted);

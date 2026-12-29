@@ -350,10 +350,22 @@ async function transcribe(wav, request, signal, language, tr) {
     // A longer request can come back in several lines.
     const line = data.text.replace(/\s+/g, " ");
     const trimmed = cleanTranscript(line, language);
+    // Whisper makes these up from noise or silence. None of them is a command.
+    const plain = trimmed
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const silent =
+      Array.isArray(data.segments) &&
+      data.segments.length > 0 &&
+      data.segments.every((s) => s?.no_speech_prob > 0.6);
     const empty =
+      silent ||
       (hint && hint.replace(/[.。]+$/u, "") === trimmed) ||
-      /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
-        trimmed,
+      /^(?:\[.*\]|\(.*\)|♪.*|\*.*\*)$/i.test(trimmed) ||
+      /^(?:you|thank you|thank you so much|thank you very much|thanks|thanks for watching|thank you for watching|please subscribe|subscribe|bye|bye bye|goodbye|okay|ok|oh|uh|um|hmm|mm|ah|music|applause|laughter|silence|noise|blank audio|subtitles by .*|transcribed by .*)$/i.test(
+        plain,
       );
     return { text: empty ? "" : trimmed, odds: data.language_probabilities };
   }

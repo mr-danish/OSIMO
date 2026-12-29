@@ -1,11 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Opensky page reader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lets the Opensky desktop app read the buttons, links and fields of the page in front, and click them, without reading pixels.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5anZUvtS4f2pm5uI3M7I4Tx8p0CK8AUmi90msFw1dz3Lvuiu9PlVzHZ59NrQI8mnRJg3Srq+otmmAJjldAiFJUmmOMwsf2w1xcvv9ZciBTH83OM5Cjqez+8TeYRpy9u8fVzWclPI6uDA+oIJJ+pqubct4as/SGWa6E2OOd+0R6iVfWBZCSEXM4saGZIYUK4kk3MoJJabu33vPOL/GzWNBGTlMq7GUEvYpCIr6YWN4g4e1seQkt2KkudY/GoNEKxxYpzVDT8TidQXahhdLW5pDvzkpSkgfKoa2hMgXdBcsFRhqsfyasztUYkaPdB06jH0ADWBNxNi9IYJcl6PWkHf9wIDAQAB",
   "minimum_chrome_version": "116",
-  "permissions": ["tabs", "scripting", "nativeMessaging"],
+  "permissions": ["tabs", "scripting", "nativeMessaging", "alarms", "storage"],
   "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "background.js" }
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Opensky page reader",
+    "default_popup": "popup.html"
+  }
 }

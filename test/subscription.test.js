@@ -1,3 +1,6 @@
+// These check the original pause handling. The early send (fix 11) has its
+// own tests in early-turn.test.js.
+process.env.OPENSKY_EARLY_TURN = "0";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");

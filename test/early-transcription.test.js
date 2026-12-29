@@ -1,3 +1,6 @@
+// These check the original pause handling. The early send (fix 11) has its
+// own tests in early-turn.test.js.
+process.env.OPENSKY_EARLY_TURN = "0";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
@@ -877,7 +880,8 @@ function roomSpeech() {
   const push = (count, level) => {
     const data = Buffer.alloc(640);
     for (let j = 0; j < 640; j += 2)
-      data.writeInt16LE(j % 4 ? level : -level, j);
+      // A low square wave: as loud as before, and voiced like speech.
+      data.writeInt16LE((j / 2) % 40 < 20 ? level : -level, j);
     for (let i = 0; i < count; i++) speech.push(data);
   };
   return { speech, push, clips, reads };

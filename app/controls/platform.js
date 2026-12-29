@@ -145,15 +145,22 @@ function chromeBridge() {
         require("node:path").join(
           process.resourcesPath,
           "chrome-host",
-          "opensky-chrome-host.cmd",
+          "opensky-chrome-host.exe",
         ),
+        undefined,
+        undefined,
+        (ok) => (bridge.registered = ok),
       );
     } catch {
       // Without it, pages are read from the screen as before.
+      bridge.registered = false;
     }
   return bridge;
 }
 
+let chrome;
+// The bridge, if this computer has one, for "check my computer".
+const chromeReader = () => chrome;
 function platformAccess(behindMarks) {
   switch (process.platform) {
     case "darwin":
@@ -172,7 +179,7 @@ function platformAccess(behindMarks) {
         createAdapter(undefined, {
           startup,
           reader,
-          chrome: chromeBridge(),
+          chrome: (chrome = chromeBridge()),
           names: createKeys(undefined, 30_000, startup),
         }),
         2000,
@@ -192,4 +199,4 @@ function platformAccess(behindMarks) {
       return new Access(null);
   }
 }
-module.exports = { Access, platformAccess };
+module.exports = { Access, platformAccess, chromeReader };

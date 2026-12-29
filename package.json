@@ -1,7 +1,7 @@
 {
   "name": "opensky",
   "productName": "Opensky",
-  "version": "0.9.16-fast.1",
+  "version": "0.9.16-fast.2",
   "private": true,
   "description": "Control your desktop by voice or text",
   "author": "Saad Kamal and Opensky contributors",
@@ -45,7 +45,7 @@
   "build": {
     "appId": "app.opensky.desktop",
     "copyright": "Copyright (c) 2026 Saad Kamal and Opensky contributors",
-    "buildVersion": "0.9.16.1",
+    "buildVersion": "0.9.16.2",
     "files": [
       "app/**",
       "assets/**",
@@ -130,8 +130,11 @@
           ]
         },
         {
-          "from": "packaging/chrome-host",
-          "to": "chrome-host"
+          "from": "vendor/chrome-host/win-${arch}",
+          "to": "chrome-host",
+          "filter": [
+            "opensky-chrome-host.exe"
+          ]
         },
         {
           "from": "chrome-extension",

@@ -1,4 +1,41 @@
-# opensky-fast 0.9.16-fast.1
+# opensky-fast 0.9.16-fast.2
+
+Fixes from the first test on a real PC.
+
+## The Chrome page reader is found and used
+
+- Chrome now starts a small real program (`opensky-chrome-host.exe`) as the
+  relay, instead of a script that ran Opensky in a special mode. Opensky tells
+  Chrome and Edge where it is each time Opensky starts.
+- The extension keeps trying to connect by itself (every 30 seconds, and when
+  you switch tabs or windows), so it connects even if Chrome was open before
+  Opensky started.
+- Page elements are placed with the page area Windows reports, so page zoom
+  and display scaling no longer stop the reader from being used. It no longer
+  needs the page itself to have the keyboard (the address bar can).
+- Click the extension's icon to see if it is connected, and why not if it isn't.
+- Type "check my computer" in Opensky to see a "Chrome page reader" line.
+- The relay writes a short log to `%LOCALAPPDATA%\Opensky\chrome\relay.log`.
+
+## Noise is ignored
+
+- A sound only counts as speech if part of it is voiced like a vowel. Typing,
+  taps, clicks, hiss and similar noise are dropped quietly and never become a
+  request, and they can't stop work that is running.
+- More of the phrases Whisper makes up from noise are dropped ("Thank you",
+  "Thanks for watching", "Bye", "[Music]", "Okay" and similar).
+- A request is still sent to the AI 0.3 s after you stop, but its clicks and
+  keys now wait the full 1.2 s pause, so a short pause for thought never
+  splits a request in two. Set `OPENSKY_EARLY_TURN=0` to turn the early send off.
+
+## Steps after installing
+
+1. Install `Opensky-0.9.16-fast.2-win-x64-Setup.exe` and start Opensky once.
+2. In `chrome://extensions`, remove the old Opensky page reader, then
+   **Load unpacked** with the folder from the new extension zip.
+3. Click the extension's icon. It should say "Connected to Opensky".
+
+# opensky-fast 0.9.16-fast.1 (earlier)
 
 A private test copy of [OpenSky](https://github.com/saadkamal/opensky) 0.9.16
 (MIT license, by Saad Kamal and Opensky contributors), changed to be faster and

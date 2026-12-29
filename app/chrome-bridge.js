@@ -20,10 +20,11 @@ const defaultFolder = () =>
     "Opensky",
     "chrome",
   );
+const pipeName = (id) => `opensky-chrome-${id}`;
 const pipePath = (id) =>
   process.platform === "win32"
-    ? `\\\\.\\pipe\\opensky-chrome-${id}`
-    : path.join(os.tmpdir(), `opensky-chrome-${id}.sock`);
+    ? `\\\\.\\pipe\\${pipeName(id)}`
+    : path.join(os.tmpdir(), `${pipeName(id)}.sock`);
 
 class ChromeBridge {
   constructor({ folder = defaultFolder(), timeout = 400 } = {}) {
@@ -49,7 +50,11 @@ class ChromeBridge {
           fs.mkdirSync(this.folder, { recursive: true });
           fs.writeFileSync(
             path.join(this.folder, "bridge.json"),
-            JSON.stringify({ pipe: this.pipe, token: this.token }),
+            JSON.stringify({
+              pipe: this.pipe,
+              name: pipeName(id),
+              token: this.token,
+            }),
             { mode: 0o600 },
           );
           resolve(true);
@@ -96,8 +101,11 @@ class ChromeBridge {
           clearTimeout(kick);
           this.client?.destroy();
           this.client = socket;
+          this.connectedAt = Date.now();
           continue;
         }
+        // The relay's own news about the browser side.
+        if (message?.relay) continue;
         const done = this.waiting.get(message?.id);
         if (done) done(message.error ? null : (message.result ?? null));
       }
@@ -123,6 +131,35 @@ class ChromeBridge {
   read() {
     return this.request("read");
   }
+  // For "check my computer": what works and what doesn't, in plain words.
+  async status() {
+    if (!this.server) return { ok: false, detail: "The page reader is off." };
+    if (!(await this.ready))
+      return {
+        ok: false,
+        detail: "Opensky couldn’t open its local connection.",
+      };
+    if (this.registered === false)
+      return {
+        ok: false,
+        detail:
+          "Opensky couldn’t tell Chrome where its relay is. Reinstall Opensky.",
+      };
+    if (!this.connected)
+      return {
+        ok: false,
+        detail:
+          "Not connected. Load the Opensky page reader in chrome://extensions, then click its icon.",
+      };
+    const answer = await this.request("ping");
+    return answer?.pong
+      ? { ok: true, detail: "Connected to Chrome." }
+      : {
+          ok: false,
+          detail:
+            "Chrome is connected but didn’t answer. Reload the extension.",
+        };
+  }
   at(ref) {
     return this.request("at", ref);
   }
@@ -137,8 +174,16 @@ class ChromeBridge {
 }
 
 // Tells Chrome and Edge where the relay is. Only for this Windows user.
-function registerHost(hostPath, folder = defaultFolder(), run = execFile) {
-  if (process.platform !== "win32" || !fs.existsSync(hostPath)) return false;
+function registerHost(
+  hostPath,
+  folder = defaultFolder(),
+  run = execFile,
+  done = () => {},
+) {
+  if (process.platform !== "win32" || !fs.existsSync(hostPath)) {
+    done(false);
+    return false;
+  }
   const manifest = path.join(folder, hostName + ".json");
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(
@@ -155,6 +200,8 @@ function registerHost(hostPath, folder = defaultFolder(), run = execFile) {
       2,
     ),
   );
+  let left = 2,
+    ok = false;
   for (const browser of ["Google\\Chrome", "Microsoft\\Edge"])
     run(
       "reg.exe",
@@ -169,7 +216,10 @@ function registerHost(hostPath, folder = defaultFolder(), run = execFile) {
         "/f",
       ],
       { windowsHide: true },
-      () => {},
+      (error) => {
+        ok ||= !error;
+        if (--left === 0) done(ok);
+      },
     );
   return true;
 }
@@ -192,6 +242,18 @@ function sameWindow(page, frame) {
   );
 }
 
+// Fix for detection: map the page with the page area that Windows itself
+// reports (Chrome's document), so page zoom and display scaling can't put the
+// boxes in the wrong place. The page's size must fit that area.
+function fitsDocument(page, doc) {
+  const [w, h] = page?.viewport ?? [];
+  if (!doc || !(w > 0) || !(h > 0) || !(doc.width > 0)) return null;
+  const scale = doc.width / w;
+  if (!(scale > 0.25 && scale < 8)) return null;
+  if (Math.abs(h * scale - doc.height) > Math.max(24, doc.height * 0.03))
+    return null;
+  return { origin: { x: doc.x / scale, y: doc.y / scale }, dpr: scale };
+}
 // Physical screen pixels of a box the page gave in its own CSS pixels.
 function toScreen([x, y, width, height], { origin, dpr }) {
   return {
@@ -230,6 +292,7 @@ module.exports = {
   ChromeBridge,
   registerHost,
   sameWindow,
+  fitsDocument,
   pageControls,
   toScreen,
   viewport,

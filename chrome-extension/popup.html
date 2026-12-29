@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        font:
+          13px system-ui,
+          sans-serif;
+        width: 280px;
+        margin: 12px;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      #dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 6px;
+        background: #999;
+      }
+      #dot.ok {
+        background: #1a7f37;
+      }
+      #dot.bad {
+        background: #c62828;
+      }
+      p {
+        margin: 6px 0;
+      }
+      small {
+        color: #666;
+        word-break: break-word;
+      }
+      button {
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Opensky page reader</h1>
+    <p><span id="dot"></span><strong id="title">Checking…</strong></p>
+    <p id="help"></p>
+    <small id="detail"></small>
+    <div><button id="retry">Try again</button></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

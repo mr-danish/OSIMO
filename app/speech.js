@@ -28,6 +28,26 @@ function power(data, ceiling = Infinity) {
 function isLoud(data) {
   return power(data) > audible;
 }
+// How often the signal crosses zero, per sample. A voice's vowels cross slowly
+// (under about 0.3); hiss, key clicks, taps and most noises cross fast.
+function crossings(data) {
+  let count = 0,
+    last = 0;
+  const samples = data.length / 2;
+  for (let i = 0; i < data.length; i += 2) {
+    const value = data.readInt16LE(i);
+    if (value !== 0) {
+      if (last !== 0 && value < 0 !== last < 0) count++;
+      last = value;
+    }
+  }
+  return samples ? count / samples : 0;
+}
+// A loud block that sounds like a vowel: the part of speech noise rarely has.
+const voicedBlock = (data, loud) => loud && crossings(data) < 0.3;
+// A clip with less voiced sound than this (0.08 s) is noise, not a command,
+// whatever Whisper makes of it. Opensky ignores it without a word.
+const voicedBlocks = 4;
 // A fan or a hissing headset can stay above the fixed limit all day, and then
 // no request ever seems to end. Speech always has gaps, so the quietest moments
 // of the last three seconds are the room itself.
@@ -74,10 +94,9 @@ const onsetBlocks = 4;
 const previewBlocks = 15;
 // Less sound than this, without any words in it, wasn't somebody speaking.
 const briefBlocks = 15;
-// Fix 11: a whole sentence ends the turn after 0.5 s of quiet instead of 1.2 s.
-// With early turns on, it is sent after 0.3 s, and its clicks and keys wait
-// until the person has stayed quiet for the other 0.2 s.
-const sentenceBlocks = 25;
+// Fix 11: a whole request is sent to the AI after 0.3 s of quiet instead of
+// 1.2 s. Its clicks and keys still wait until the person stayed quiet for the
+// full pause, and if they go on talking the early request is cancelled.
 const earlyBlocks = 15;
 // A computer that needs this many milliseconds for a clip has none to spare for
 // guesses that the next word throws away.
@@ -85,6 +104,7 @@ const slow = 600;
 // What belongs to the clip being spoken now.
 const clipState = [
   ...["parts", "active", "loud", "quiet", "attempts", "partialBlocks", "sound"],
+  "voiced",
   "limit",
   ...["pending", "partialRequest", "held", "wordless", "late", "skipPreviews"],
 ];
@@ -219,7 +239,8 @@ class Speech {
   }
   heard(text) {
     if (!this.held) return;
-    this.wordless = !text;
+    // Noise can't stop the work under way, even if Whisper heard words in it.
+    this.wordless = !text || !this.speaking;
     if (!text) return;
     this.held = false;
     this.interject();
@@ -251,7 +272,6 @@ class Speech {
     const { text, error, last } = pending;
     if (text) {
       if (this.complete(text)) this.end();
-      else if (this.quiet >= sentenceBlocks && wholeSentence(text)) this.end();
       else if (
         this.early &&
         !this.held &&
@@ -262,8 +282,19 @@ class Speech {
     } else if (last || error?.cause?.name === "TimeoutError") this.end();
     else this.hear(true);
   }
+  // Whether this clip had enough voice in it to be somebody talking.
+  get speaking() {
+    return (this.voiced ?? voicedBlocks) >= voicedBlocks;
+  }
   end() {
     if (this.pending?.stale) this.discardTranscript();
+    // Only noise: a fan, typing, a door, music. Drop it quietly and keep
+    // listening, so it never becomes a request (fix for noisy rooms).
+    if (!this.speaking && !this.held && this.voiced !== undefined) {
+      this.clear();
+      this.ignored = (this.ignored ?? 0) + 1;
+      return;
+    }
     const { held, wordless } = this;
     if (held && !this.pending) this.hear(true);
     // The submitted turn now owns cancellation of the local request.
@@ -288,12 +319,14 @@ class Speech {
   // they go on talking, the early request is cancelled and the words so far
   // stay at the start of the same clip, so nothing happens twice.
   endEarly() {
+    // Noise is dropped by end() and never gets this far.
+    if (!this.speaking) return;
     const gate = { quiet: 0, loud: 0, parts: [] };
     gate.promise = new Promise((open, shut) =>
       Object.assign(gate, { open, shut }),
     );
     gate.promise.catch(() => {});
-    gate.clip = { parts: this.parts, sound: this.sound };
+    gate.clip = { parts: this.parts, sound: this.sound, voiced: this.voiced };
     this.end();
     this.gate = gate;
   }
@@ -316,12 +349,16 @@ class Speech {
       this.clear();
       this.parts = [...gate.clip.parts, ...gate.parts];
       this.sound = gate.clip.sound + gate.loud;
+      this.voiced = gate.clip.voiced;
       this.loud = gate.loud;
       this.active = true;
       this.limit = this.room.limit;
       return true;
     }
-    if (gate.quiet >= sentenceBlocks - earlyBlocks) {
+    // Clicks and keys wait for the same pause as before (1.2 s), so a pause
+    // for thought never splits a request. Only the picture and the AI's
+    // thinking start early.
+    if (gate.quiet >= thinkingBlocks - earlyBlocks) {
       this.gate = null;
       gate.open();
       return true;
@@ -344,6 +381,7 @@ class Speech {
     this.held = this.wordless = false;
     this.partialBlocks = 0;
     this.sound = 0;
+    this.voiced = undefined;
     this.skipPreviews = false;
     this.attempts = 0;
     this.parts = [];
@@ -380,12 +418,16 @@ class Speech {
         this.active = true;
         this.partialBlocks = 0;
         this.sound = onsetBlocks;
+        this.voiced = prefix.filter((block) =>
+          voicedBlock(block, power(block) > this.room.limit),
+        ).length;
         this.limit = this.room.limit;
       }
     } else {
       if (this.room.limit > 2 * this.limit) this.settle();
       this.loud = loud ? this.loud + 1 : 0;
       if (loud) this.sound++;
+      if (voicedBlock(data, loud)) this.voiced = (this.voiced ?? 0) + 1;
       const limit = this.recognize ? thinkingBlocks : this.pauseBlocks;
       // Ignore brief noises in the middle of a pause. Near the end there
       // isn't time to distinguish a noise from the start of the next word,
@@ -426,4 +468,4 @@ class Speech {
     }
   }
 }
-module.exports = { Speech, wave, isLoud, noTranscript };
+module.exports = { Speech, wave, isLoud, noTranscript, crossings };

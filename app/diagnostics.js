@@ -21,6 +21,7 @@ async function computerCheck({
   pointer,
   voice,
   speech,
+  chrome,
   signal,
 }) {
   const rows = [];
@@ -103,6 +104,16 @@ async function computerCheck({
     );
   if (voice === "off" || (voice === "remote" && available(permissions.mic)))
     rows.at(-1).skipped = true;
+  // opensky-fast: whether the Opensky page reader in Chrome is connected.
+  if (chrome) {
+    const state = await probe(chrome);
+    add(
+      "Chrome page reader",
+      state?.ok,
+      state?.detail,
+      state?.detail || "Couldn’t check the Chrome page reader.",
+    );
+  }
   return rows;
 }
 module.exports = { computerCheck, desktopCommand };

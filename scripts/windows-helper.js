@@ -54,10 +54,67 @@ function build() {
   fs.writeFileSync(stamp, id);
   return output;
 }
-module.exports = { build };
+// The relay that Chrome starts for the Opensky page reader extension (fix 4).
+// A real program, because Chrome starts native hosts most reliably that way.
+const hostSource = join(__dirname, "../packaging/chrome-host/host.cs");
+function hostPath(arch = process.arch) {
+  return join(
+    __dirname,
+    "../vendor/chrome-host",
+    "win-" + arch,
+    "opensky-chrome-host.exe",
+  );
+}
+function buildHost() {
+  if (process.platform !== "win32") return;
+  const output = hostPath();
+  const stamp = join(dirname(output), ".build");
+  const id = createHash("sha256")
+    .update(fs.readFileSync(hostSource))
+    .update(fs.readFileSync(__filename))
+    .digest("hex");
+  if (
+    fs.existsSync(output) &&
+    fs.existsSync(stamp) &&
+    fs.readFileSync(stamp, "utf8") === id
+  )
+    return output;
+  const root = join(
+    process.env.SystemRoot || "C:\\Windows",
+    "Microsoft.NET",
+    "Framework64",
+    "v4.0.30319",
+  );
+  fs.mkdirSync(dirname(output), { recursive: true });
+  const { status, error, stdout } = spawnSync(
+    join(root, "csc.exe"),
+    [
+      "/nologo",
+      "/target:exe",
+      "/platform:anycpu",
+      "/optimize+",
+      "/warnaserror+",
+      "/utf8output",
+      "/out:" + output,
+      "/reference:" + join(root, "System.Core.dll"),
+      hostSource,
+    ],
+    { encoding: "utf8", windowsHide: true },
+  );
+  if (error || status !== 0)
+    throw Error(
+      "Couldn’t build the Chrome page reader relay. " +
+        (error?.message || stdout),
+    );
+  fs.writeFileSync(stamp, id);
+  return output;
+}
+module.exports = { build, buildHost, hostPath };
 if (require.main === module) {
   const output = build();
   console.log(
     output ? "Built " + output : "The screen helper is for Windows only.",
   );
+  const host = buildHost();
+  if (host) console.log("Built " + host);
 }

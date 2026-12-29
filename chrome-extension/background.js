@@ -4,24 +4,59 @@
 const host = "com.opensky.chrome";
 let port = null;
 
+// What the popup shows. Kept in session storage, so a sleeping service worker
+// doesn't forget it.
+function setState(state, detail = "") {
+  chrome.storage.session.set({ state, detail, at: Date.now() }).catch(() => {});
+}
+
 function connect() {
+  if (port) return;
   try {
     port = chrome.runtime.connectNative(host);
-  } catch {
+  } catch (error) {
     port = null;
-    return setTimeout(connect, 5000);
+    setState("no-host", String(error?.message || error));
+    return;
   }
-  port.onMessage.addListener(answer);
+  setState("starting");
+  port.onMessage.addListener((message) => {
+    if (message?.relay === "connected") return setState("connected");
+    if (message?.relay === "waiting") return setState("no-app");
+    if (message?.id != null && message.type) return answer(message);
+  });
   port.onDisconnect.addListener(() => {
+    const why = chrome.runtime.lastError?.message || "";
     port = null;
-    // Opensky isn't installed, isn't running or was updated. Try again later.
-    setTimeout(connect, 5000);
+    // "Specified native messaging host not found" means Opensky isn't
+    // installed, or hasn't started once since it was installed.
+    setState(/not found/i.test(why) ? "no-host" : "disconnected", why);
   });
 }
+
+// A service worker sleeps after a while and its timers stop. An alarm wakes
+// it again, so it keeps trying until Opensky is there.
+chrome.alarms.create("opensky-reconnect", { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(() => connect());
+chrome.runtime.onStartup.addListener(connect);
+chrome.runtime.onInstalled.addListener(connect);
+chrome.tabs.onActivated.addListener(connect);
+chrome.windows.onFocusChanged.addListener(connect);
+chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  if (message?.type === "retry") {
+    connect();
+    reply(true);
+  }
+});
 
 async function answer(message) {
   const { id, type, ref } = message || {};
   const reply = (body) => port?.postMessage({ id, ...body });
+  setState("connected");
+  if (type === "ping")
+    return reply({
+      result: { pong: true, version: chrome.runtime.getManifest().version },
+    });
   try {
     const win = await chrome.windows.getLastFocused({ populate: false });
     const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
@@ -234,6 +269,4 @@ function clickRef(ref) {
   return { ok: true };
 }
 
-chrome.runtime.onStartup.addListener(() => port || connect());
-chrome.runtime.onInstalled.addListener(() => port || connect());
 connect();
