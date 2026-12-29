@@ -1,4 +1,4 @@
-name: Windows build (opensky-fast)
+name: Windows build (OSIMO)
 # Every push to main compiles the Windows screen helper. A push to the release
 # branch (or a manual run) builds the Windows installer and zip plus the Chrome
 # extension, keeps them as workflow files, and attaches them to a GitHub
@@ -81,11 +81,11 @@ jobs:
         shell: pwsh
         run: |
           $v = node -p "require('./package.json').version"
-          Compress-Archive -Path chrome-extension\* -DestinationPath "dist\Opensky-$v-chrome-extension.zip" -Force
+          Compress-Archive -Path chrome-extension\* -DestinationPath "dist\OSIMO-$v-chrome-extension.zip" -Force
       - name: Keep the files
         uses: actions/upload-artifact@v4
         with:
-          name: opensky-fast-windows
+          name: osimo-windows
           path: |
             dist/*-Setup.exe
             dist/*.zip
@@ -97,7 +97,7 @@ jobs:
         run: |
           tag="v$(node -p "require('./package.json').version")"
           gh release view "$tag" >/dev/null 2>&1 || \
-            gh release create "$tag" --target "$GITHUB_SHA" --title "opensky-fast $tag" \
+            gh release create "$tag" --target "$GITHUB_SHA" --title "OSIMO $tag" \
               --notes-file CHANGES-FAST.md --prerelease
           shopt -s nullglob
           files=(dist/*-Setup.exe dist/*.zip)

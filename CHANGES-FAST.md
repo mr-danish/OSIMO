@@ -1,3 +1,38 @@
+# OSIMO 1.0.0
+
+OSIMO (Open Source Interactive Machine Operator) is the new name for this
+improved build of [OpenSky](https://github.com/saadkamal/opensky) by Saad Kamal
+and the Opensky contributors. OpenSky is MIT licensed, and its license and
+credit are kept in LICENSE and NOTICE.
+
+## New name and look
+
+- The app, installer, tray, Chrome extension and settings now say OSIMO.
+- A new dark graphite theme with amber and violet, a new logo and sharper
+  corners. The bar is a little wider and has an amber line along its top.
+- OSIMO installs as its own app, next to Opensky, with its own settings.
+
+## A wake word
+
+- While listening, OSIMO acts only on speech that starts with its name, such
+  as "OSIMO, open Notepad". Saying the name alone wakes it for 8 seconds.
+- Speech without the name is ignored quietly.
+- Change the name in Settings > Voice > Wake word. Leave it empty to turn the
+  wake word off. It works with the speech modes that write out what you said
+  (ChatGPT and on-device); live voice modes don't use it.
+
+## Listening stays on while it works
+
+- A small chip at the bottom right shows "Listening for OSIMO" and, while a
+  request is being worked on, "Working, still listening". The microphone keeps
+  listening while the AI works, and the chip never shows in screenshots or
+  takes clicks.
+
+## Pauses explain themselves
+
+- "The target changed" now records where it came from and why, in plain
+  words. Type "check my computer" and look at "Last pause".
+
 # opensky-fast 0.9.16-fast.2
 
 Fixes from the first test on a real PC.

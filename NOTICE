@@ -1,0 +1,11 @@
+OSIMO (Open Source Interactive Machine Operator)
+Copyright (c) 2026 Muhammad Danish
+
+OSIMO is based on OpenSky:
+  https://github.com/saadkamal/opensky
+  Copyright (c) 2026 Saad Kamal and Opensky contributors
+  Licensed under the MIT License (see LICENSE).
+
+The original MIT license text and copyright notice are kept unchanged in
+LICENSE, as that license requires. OSIMO's own changes are released under the
+same MIT License.

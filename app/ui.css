@@ -145,11 +145,13 @@ button svg {
 }
 .rnd.mic {
   background: linear-gradient(
-    160deg,
+    150deg,
     var(--color-ice),
-    var(--color-sky) 60%,
-    var(--color-indigo)
+    var(--color-sky) 55%,
+    var(--color-accent)
   );
+  box-shadow: 0 0 12px var(--color-glow);
+  color: var(--color-on-light);
 }
 .rnd.stop {
   background: var(--color-primary);
