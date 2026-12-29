@@ -137,6 +137,7 @@ const browser = createBrowser();
 const { Guard, needsReview, needsFocus } = require("./controls/guard");
 const { bindScreen, jpeg, compositorDetail } = require("./controls/detail");
 const { Timing } = require("./timing");
+const { setWakeName, defaultName: defaultWakeName } = require("./wake");
 // Fix 10: how long each stage of a request took, in turns.jsonl.
 let timing = new Timing(null);
 const { Answer } = require("./controls/answer");
@@ -863,6 +864,7 @@ function change(name, value) {
   if (name === "oneWindow" || name === "shareControls") request = undefined;
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
+  if (name === "wakeWord") setWakeName(value);
   // These shape a session, so the next request starts a new one.
   if (
     [
@@ -909,6 +911,7 @@ function settings() {
     language: languageCode(config.language),
     languages: languageCatalog(),
     preferences: config.preferences || "",
+    wakeWord: config.wakeWord ?? defaultWakeName,
     slow: !!config.slow,
     reviewMode: reviewMode(),
     shareControls: namesShared(),
@@ -4195,6 +4198,8 @@ else
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
+    // The wake word: on as "OSIMO" until somebody changes or clears it.
+    setWakeName(config.wakeWord ?? defaultWakeName);
     session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
       if (waylandOnly || req.frame !== bar.webContents.mainFrame)
         return callback(null);

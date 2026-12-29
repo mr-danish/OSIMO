@@ -1,5 +1,7 @@
 const { canPreviewSpeech } = require("./local-services");
 const { wholeSentence } = require("./complete");
+const wake = require("./wake");
+const isStop = (text) => require("./languages").spokenStop(text);
 
 // The renderer sends 20 ms mono PCM16 blocks at the provider’s native rate.
 function wave(data, rate = 24000) {
@@ -80,6 +82,11 @@ class Room {
   }
 }
 function noTranscript(client, pending) {
+  // Said without the wake word, or only the wake word: nothing to say.
+  if (client.speech?.takeQuiet?.()) {
+    client.partial?.("");
+    return client.missed ? client.missed(true) : client.done?.("");
+  }
   // Clear any provisional words so they don't look like an accepted command.
   client.partial?.("");
   if (client.missed) return client.missed(!!pending?.brief);
@@ -182,7 +189,23 @@ class Speech {
         if (this.partialRequest === request) this.partialRequest = null;
       });
   }
+  // The words after the wake word, or "" when they weren't for OSIMO.
+  woken(text) {
+    if (!this.recognize || !text || !wake.wakeOn()) return text;
+    const rest = wake.afterWake(text, { isStop });
+    if (rest) return rest;
+    this.quiet_ = true;
+    return "";
+  }
+  takeQuiet() {
+    const quiet = !!this.quiet_;
+    this.quiet_ = false;
+    return quiet;
+  }
   async transcript(audio, signal, pending) {
+    return this.woken(await this.heardText(audio, signal, pending));
+  }
+  async heardText(audio, signal, pending) {
     if (signal.aborted) {
       pending?.controller.abort(signal.reason);
       signal.throwIfAborted();
@@ -240,7 +263,10 @@ class Speech {
   heard(text) {
     if (!this.held) return;
     // Noise can't stop the work under way, even if Whisper heard words in it.
-    this.wordless = !text || !this.speaking;
+    this.wordless =
+      !text ||
+      !this.speaking ||
+      (!!this.recognize && !wake.calls(text) && !isStop(text));
     if (!text) return;
     this.held = false;
     this.interject();
@@ -276,7 +302,8 @@ class Speech {
         this.early &&
         !this.held &&
         this.quiet >= earlyBlocks &&
-        wholeSentence(text)
+        wake.calls(text) &&
+        wholeSentence(require("./wake").stripName(text))
       )
         this.endEarly();
     } else if (last || error?.cause?.name === "TimeoutError") this.end();

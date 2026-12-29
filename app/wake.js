@@ -3,7 +3,8 @@
 // the name alone wakes it for the next few seconds. The name can be changed in
 // Settings; an empty name turns the wake word off.
 const defaultName = "OSIMO";
-let name = defaultName;
+// Off until the app sets it from Settings (on by default there).
+let name = "";
 let awakeUntil = 0;
 const awakeFor = 8000;
 
@@ -132,7 +133,17 @@ function stripName(text) {
     .join(" ")
     .replace(/^[\s,.!?:;-]+/u, "");
 }
+// Whether these words call OSIMO, or it was just woken, without changing
+// anything. Used for speech during work and for the early send.
+function calls(text, now = Date.now()) {
+  if (!wakeOn() || now < awakeUntil) return true;
+  const words = String(text || "")
+    .split(/\s+/)
+    .map(plain);
+  return !!findName(words);
+}
 module.exports = {
+  calls,
   afterWake,
   setWakeName,
   wakeName,

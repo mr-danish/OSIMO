@@ -1,4 +1,10 @@
 const korean = {
+  "Wake word":
+    "호출어",
+  "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
+    "AI가 음성을 직접 듣기 때문에 호출어를 먼저 확인할 수 없습니다. 기기 내 음성 인식을 사용하세요.",
+  "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.":
+    "OSIMO는 계속 듣지만, “{name}, 다운로드 열어”처럼 이 이름으로 시작할 때만 실행합니다. 이름만 말하면 다음 말을 기다립니다. 비워 두면 꺼집니다.",
   "Paused · Open the app in Wayland mode to type.":
     "일시 정지 · 입력하려면 앱을 Wayland 모드로 여세요.",
   "OSIMO checks one picture of your screen on this computer, then discards it.":
@@ -928,6 +934,12 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Wake word":
+    "唤醒词",
+  "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
+    "你的 AI 会直接听你的声音，所以无法先检查唤醒词。请使用本机语音识别。",
+  "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.":
+    "OSIMO 会一直聆听，但只有在你以这个名字开头时才会执行，例如“{name}，打开下载”。只说名字，它会等你接下来的话。留空即可关闭。",
   "Paused · Open the app in Wayland mode to type.":
     "已暂停 · 请以 Wayland 模式打开应用以便输入。",
   "OSIMO checks one picture of your screen on this computer, then discards it.":
@@ -1853,6 +1865,12 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Wake word":
+    "喚醒詞",
+  "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
+    "你的 AI 會直接聽你的聲音，所以無法先檢查喚醒詞。請使用本機語音辨識。",
+  "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.":
+    "OSIMO 會一直聆聽，但只有在你以這個名字開頭時才會執行，例如「{name}，打開下載」。只說名字，它會等你接下來的話。留空即可關閉。",
   "Paused · Open the app in Wayland mode to type.":
     "已暫停 · 請以 Wayland 模式開啟應用程式以便輸入。",
   "OSIMO checks one picture of your screen on this computer, then discards it.":

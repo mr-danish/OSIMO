@@ -18,6 +18,11 @@ const options = {
   language: (value) =>
     typeof value === "string" && languageCode(value) === value,
   preferences: (value) => typeof value === "string" && value.length <= 3000,
+  // The wake word. Empty turns it off.
+  wakeWord: (value) =>
+    typeof value === "string" &&
+    value.length <= 40 &&
+    !/[\p{Cc}\p{Cf}]/u.test(value),
   show: (value) => ["bar", "dock", "both"].includes(value),
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),

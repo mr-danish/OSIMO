@@ -409,6 +409,8 @@ const pages = {
       ),
       section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
+        section("wake", tr("Wake word"), prefs.wakeWord || tr("Off")),
+      prefs.voice &&
         toggles(
           tr("Start listening when OSIMO opens"),
           prefs.hears === "ai" &&
@@ -666,6 +668,40 @@ const pages = {
       tip(tr("These happen right away, without your AI.")),
     ];
   },
+  // The name OSIMO answers to. It keeps listening, but only acts on what
+  // comes after this name.
+  wake() {
+    const field = h("input.find", {
+      "aria-label": tr("Wake word"),
+      placeholder: "OSIMO",
+      maxlength: 40,
+      dir: "auto",
+    });
+    field.value = prefs.wakeWord;
+    return [
+      field,
+      tip(
+        prefs.hears === "ai"
+          ? tr(
+              "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.",
+            )
+          : tr(
+              "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.",
+              { name: prefs.wakeWord || "OSIMO" },
+            ),
+      ),
+      two(
+        btn(
+          "pri",
+          tr("Save"),
+          quietly(async () => {
+            await set("wakeWord", field.value.trim());
+            go("voice");
+          }),
+        ),
+      ),
+    ];
+  },
   instructions() {
     const area = h("textarea.area", {
       "aria-label": tr("Instructions"),
@@ -718,6 +754,7 @@ const titles = {
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
+  wake: ["Wake word", "voice"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
