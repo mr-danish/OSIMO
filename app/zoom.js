@@ -155,7 +155,7 @@ class View {
     if (!current()) return;
     this.#run = client.bind ? client.bind(frame) : (steps) => client.act(steps);
     if (typeof this.#run !== "function")
-      throw Error("Paused · The target changed. Ask again.");
+      throw require("./paused").targetChanged();
     if (!box && client.zoom) this.#source = frame;
     const prompt = box
       ? detailPrompt
@@ -213,8 +213,7 @@ class View {
   act(steps) {
     const run = this.#run;
     this.#run = this.#source = null;
-    if (typeof run !== "function")
-      throw Error("Paused · The target changed. Ask again.");
+    if (typeof run !== "function") throw require("./paused").targetChanged();
     this.#last = run;
     return run(steps);
   }

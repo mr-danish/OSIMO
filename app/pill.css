@@ -1,0 +1,95 @@
+/* OSIMO's listening chip. It stays on screen while voice is on, also while
+   the AI works, and is left out of OSIMO's own screenshots. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  font: 500 var(--size-caption) / 1.25 var(--font-ui, system-ui, sans-serif);
+  user-select: none;
+}
+.pill {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    var(--color-surface-top),
+    var(--color-surface-bottom)
+  );
+  border: 1px solid var(--color-line);
+  box-shadow: 0 8px 24px var(--color-shadow);
+  color: var(--color-text);
+}
+.pill[hidden] {
+  display: none;
+}
+.orb {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--color-ice),
+    var(--color-accent)
+  );
+  box-shadow: 0 0 14px var(--color-glow);
+}
+.orb i {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent);
+  opacity: 0;
+  animation: ripple 1.6s var(--ease-out) infinite;
+}
+.working .orb i {
+  inset: -3px;
+  opacity: 1;
+  border-color: var(--color-ice) transparent transparent transparent;
+  animation: spin 0.9s linear infinite;
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.words b {
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.words small {
+  color: var(--color-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes ripple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb i {
+    animation: none;
+  }
+}

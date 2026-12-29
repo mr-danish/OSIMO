@@ -34,7 +34,7 @@ class Timing {
     c.times[stage] ??= Math.round(this.now() - c.t0);
     c.counts[stage] = (c.counts[stage] ?? 0) + 1;
   }
-  end(outcome = "done") {
+  end(outcome = "done", extra = null) {
     const c = this.current;
     this.current = null;
     if (!c || !this.file) return null;
@@ -46,6 +46,7 @@ class Timing {
       total: Math.round(this.now() - c.t0),
       looks: c.counts.picture ?? 0,
       actions: c.counts.action ?? 0,
+      ...extra,
     };
     try {
       if (fs.statSync(this.file, { throwIfNoEntry: false })?.size > maxBytes)

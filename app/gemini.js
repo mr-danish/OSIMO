@@ -566,7 +566,7 @@ class Gemini {
       turn.requestFrame &&
       turn.requestVersion !== this.screen.displayVersion()
     )
-      throw Error("Paused · The target changed. Ask again.");
+      throw require("./paused").targetChanged();
     if (single) {
       const first = batches[0][0];
       if (turn.builtin) {
@@ -635,7 +635,7 @@ class Gemini {
         if (this.turn !== turn) return;
         if (turn.invoke?.unsent?.()) {
           // Nothing ran, so it isn't done, and the same call isn't a repeat.
-          if (single) throw Error("Paused · The target changed. Ask again.");
+          if (single) throw require("./paused").targetChanged();
           turn.previous = null;
         }
         results.push({

@@ -206,8 +206,7 @@ async function typeWindowsText(text, driver, check, delay, target) {
     const now =
       target &&
       (await foreground(active, check, delay, { expected: target, passing }));
-    if (!target || now !== target)
-      throw Error("Paused · The target changed. Ask again.");
+    if (!target || now !== target) throw require("./paused").targetChanged();
     await driver.type(character);
     await delay(15);
   }

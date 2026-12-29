@@ -69,9 +69,7 @@ function question(
   let no = "Cancel";
   const pressing = () =>
     tr(
-      where
-        ? "OSIMO will press {keys} in {app}."
-        : "OSIMO will press {keys}.",
+      where ? "OSIMO will press {keys} in {app}." : "OSIMO will press {keys}.",
       {
         keys: keyNames(step.text, platform),
         app: where,

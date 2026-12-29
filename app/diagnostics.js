@@ -104,6 +104,14 @@ async function computerCheck({
     );
   if (voice === "off" || (voice === "remote" && available(permissions.mic)))
     rows.at(-1).skipped = true;
+  // OSIMO: the last "The target changed" pause and why, in plain words.
+  const pause = require("./paused").lastPause();
+  if (pause)
+    rows.push({
+      name: "Last pause",
+      ok: true,
+      detail: pause.reason,
+    });
   // opensky-fast: whether the OSIMO page reader in Chrome is connected.
   if (chrome) {
     const state = await probe(chrome);

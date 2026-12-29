@@ -90,14 +90,14 @@ function repeats(attempt, retry) {
 }
 const asClick = ({ x, y }) => ({ action: "click", x, y });
 const stale = () => {
-  throw Error("Paused · The target changed. Ask again.");
+  throw require("../paused").targetChanged();
 };
 // The same window or control, but its picture changed before anything was sent.
 // `area` is what had to look the same for keys, and `lively` means that the place
 // never stands still. With `pressed`, only a key of theirs was in the way. See
 // lookAgain.
 const redrawn = (step, area = null, lively = false, pressed = false) => {
-  const error = Error("Paused · The target changed. Ask again.");
+  const error = require("../paused").targetChanged();
   throw Object.assign(error, { redrawn: { step, area, lively, pressed } });
 };
 const needsFocus =

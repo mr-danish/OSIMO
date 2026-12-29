@@ -1,6 +1,10 @@
 const korean = {
-  "Wake word":
-    "호출어",
+  "Listening for “{name}”": "“{name}” 호출을 듣는 중",
+  Listening: "듣는 중",
+  "Say “stop” or press Esc to stop":
+    "멈추려면 “멈춰”라고 말하거나 Esc를 누르세요",
+  "Working, still listening": "작업 중, 계속 듣는 중",
+  "Wake word": "호출어",
   "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
     "AI가 음성을 직접 듣기 때문에 호출어를 먼저 확인할 수 없습니다. 기기 내 음성 인식을 사용하세요.",
   "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.":
@@ -70,8 +74,7 @@ const korean = {
   "OSIMO is up to date": "OSIMO가 최신 버전입니다",
   "You’re running {version}. No newer compatible download is available.":
     "현재 버전은 {version}입니다. 호환되는 새 버전이 없습니다.",
-  "OSIMO {version} is available":
-    "OSIMO {version}을(를) 사용할 수 있습니다",
+  "OSIMO {version} is available": "OSIMO {version}을(를) 사용할 수 있습니다",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
     "현재 버전은 {version}입니다. 지금 업데이트를 다운로드할까요? 다시 시작할 시점은 직접 정할 수 있습니다.",
   "Current version {version}. Open the release page to update this installation manually.":
@@ -639,8 +642,7 @@ const korean = {
   "Testing…": "테스트 중…",
   "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens OSIMO.":
     "이 데스크톱에서는 앱이 단축키를 설정할 수 없습니다. 키보드 설정에서 OSIMO를 여는 단축키를 추가하세요.",
-  "Opens and hides OSIMO from any app.":
-    "어떤 앱에서든 OSIMO를 열고 숨깁니다.",
+  "Opens and hides OSIMO from any app.": "어떤 앱에서든 OSIMO를 열고 숨깁니다.",
   "What you can say": "말할 수 있는 명령",
   "Quick commands that skip your AI": "AI를 거치지 않는 빠른 명령",
   Instructions: "지침",
@@ -934,8 +936,11 @@ const korean = {
 };
 
 const simplifiedChinese = {
-  "Wake word":
-    "唤醒词",
+  "Listening for “{name}”": "正在聆听“{name}”",
+  Listening: "正在聆听",
+  "Say “stop” or press Esc to stop": "说“停止”或按 Esc 停止",
+  "Working, still listening": "正在处理，仍在聆听",
+  "Wake word": "唤醒词",
   "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
     "你的 AI 会直接听你的声音，所以无法先检查唤醒词。请使用本机语音识别。",
   "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.":
@@ -1468,8 +1473,7 @@ const simplifiedChinese = {
   "The test picture was discarded.": "测试图片已丢弃。",
   "One window only is on. Screen test skipped.":
     "已启用“仅限一个窗口”。已跳过屏幕测试。",
-  "Turn on screen access and reopen OSIMO.":
-    "请允许访问屏幕并重新打开 OSIMO。",
+  "Turn on screen access and reopen OSIMO.": "请允许访问屏幕并重新打开 OSIMO。",
   Display: "显示器",
   "Check your display selection in More.": "请在“更多”中检查选择的显示器。",
   "This desktop can’t report keyboard focus.": "此桌面无法报告键盘焦点。",
@@ -1615,8 +1619,7 @@ const simplifiedChinese = {
   "Right-click “{name}”?": "右键点按“{name}”？",
   "OSIMO will press {keys} in {app}.": "OSIMO 将在 {app} 中按下 {keys}。",
   "OSIMO will press {keys}.": "OSIMO 将按下 {keys}。",
-  "OSIMO will click “{name}” in {app}.":
-    "OSIMO 将在 {app} 中点按“{name}”。",
+  "OSIMO will click “{name}” in {app}.": "OSIMO 将在 {app} 中点按“{name}”。",
   "OSIMO will click “{name}”.": "OSIMO 将点按“{name}”。",
   "OSIMO can’t read what this button does. Check the picture first.":
     "OSIMO 无法识别这个按钮的作用。请先查看图片。",
@@ -1667,8 +1670,7 @@ const simplifiedChinese = {
   "Paused · GNOME couldn’t confirm your keyboard layout.":
     "已暂停 · GNOME 无法确认当前的键盘布局。",
 
-  "Focus a window before opening OSIMO.":
-    "打开 OSIMO 前，请先选中目标窗口。",
+  "Focus a window before opening OSIMO.": "打开 OSIMO 前，请先选中目标窗口。",
 
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，请只启用一台显示器。",
@@ -1865,8 +1867,11 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
-  "Wake word":
-    "喚醒詞",
+  "Listening for “{name}”": "正在聆聽「{name}」",
+  Listening: "正在聆聽",
+  "Say “stop” or press Esc to stop": "說「停止」或按 Esc 停止",
+  "Working, still listening": "正在處理，仍在聆聽",
+  "Wake word": "喚醒詞",
   "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
     "你的 AI 會直接聽你的聲音，所以無法先檢查喚醒詞。請使用本機語音辨識。",
   "OSIMO keeps listening, but only acts when you start with this name, like “{name}, open Downloads”. Say the name alone and it waits for your next words. Leave it empty to turn this off.":
@@ -2399,8 +2404,7 @@ const traditionalChinese = {
   "The test picture was discarded.": "測試圖片已捨棄。",
   "One window only is on. Screen test skipped.":
     "已開啟「僅限一個視窗」。已略過螢幕測試。",
-  "Turn on screen access and reopen OSIMO.":
-    "請允許存取螢幕並重新開啟 OSIMO。",
+  "Turn on screen access and reopen OSIMO.": "請允許存取螢幕並重新開啟 OSIMO。",
   Display: "顯示器",
   "Check your display selection in More.": "請在「更多」中檢查選取的顯示器。",
   "This desktop can’t report keyboard focus.": "此桌面無法回報鍵盤焦點。",
@@ -2448,8 +2452,7 @@ const traditionalChinese = {
   "Testing…": "正在測試…",
   "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens OSIMO.":
     "你的桌面不允許應用程式設定快速鍵。請在鍵盤設定中加入開啟 OSIMO 的快速鍵。",
-  "Opens and hides OSIMO from any app.":
-    "在任何應用程式中開啟或隱藏 OSIMO。",
+  "Opens and hides OSIMO from any app.": "在任何應用程式中開啟或隱藏 OSIMO。",
   "What you can say": "你可以說什麼",
   "Quick commands that skip your AI": "不需 AI 的快速指令",
   Instructions: "指示",
@@ -2599,8 +2602,7 @@ const traditionalChinese = {
   "Paused · GNOME couldn’t confirm your keyboard layout.":
     "已暫停 · GNOME 無法確認目前的鍵盤配置。",
 
-  "Focus a window before opening OSIMO.":
-    "開啟 OSIMO 前，請先選取目標視窗。",
+  "Focus a window before opening OSIMO.": "開啟 OSIMO 前，請先選取目標視窗。",
 
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，請只啟用一台顯示器。",

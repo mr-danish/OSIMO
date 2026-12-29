@@ -288,7 +288,60 @@ let config = {},
   barReady = false,
   startedAtLogin = false;
 let toBar = (...message) => bar.webContents.send(...message);
-const ui = (name, data) => bar && !bar.isDestroyed() && toBar("ui", name, data);
+const ui = (name, data) => {
+  pillFollows(name, data);
+  return bar && !bar.isDestroyed() && toBar("ui", name, data);
+};
+// The listening chip (OSIMO): while voice is on it stays on screen, also while
+// the AI works in the background, so it's clear that OSIMO still listens.
+// It never takes the keyboard or clicks, and screenshots leave it out.
+let pill,
+  pillWorking = "";
+function pillShow(data) {
+  if (!pill || pill.isDestroyed()) return;
+  pill.webContents.send("ui", "pill", data);
+  if (data?.state && !pill.isVisible()) pill.showInactive();
+  else if (!data?.state && pill.isVisible()) pill.hide();
+}
+function pillFollows(name, data) {
+  if (!pill) return;
+  const { wakeName, wakeOn } = require("./wake");
+  const listening = () => ({
+    state: "listening",
+    title: wakeOn()
+      ? tr("Listening for “{name}”", { name: wakeName() })
+      : tr("Listening"),
+    detail: tr("Say “stop” or press Esc to stop"),
+  });
+  if (name === "listening") {
+    pillWorking = "";
+    return voice && pillShow(listening());
+  }
+  if ((name === "status" || name === "answering") && voice) {
+    pillWorking = typeof data === "string" ? data : pillWorking;
+    return pillShow({
+      state: "working",
+      title: tr("Working, still listening"),
+      detail: pillWorking,
+    });
+  }
+  if (["end", "reset", "cancel", "release"].includes(name)) {
+    pillWorking = "";
+    setImmediate(() => pillShow(voice ? listening() : null));
+  }
+}
+function placePill() {
+  if (!pill || pill.isDestroyed()) return;
+  const { workArea } = screen.getPrimaryDisplay();
+  const width = 300,
+    height = 56;
+  pill.setBounds({
+    x: Math.round(workArea.x + workArea.width - width - 16),
+    y: Math.round(workArea.y + workArea.height - height - 16),
+    width,
+    height,
+  });
+}
 // What the menu says while something happens.
 let doingNow = "";
 const status = (text) => {
@@ -1909,7 +1962,13 @@ function cancel({ keepWarm = true } = {}) {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
-  timing.end(message ? "paused" : "stopped");
+  const pause = /target changed/i.test(message)
+    ? require("./paused").lastPause()
+    : null;
+  timing.end(
+    message ? "paused" : "stopped",
+    pause && { pausedAt: pause.where, why: pause.reason },
+  );
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
   candidate = undefined;
@@ -1960,7 +2019,11 @@ function finish(message, kind = "done") {
     else if (request) request.inspect = true;
     message =
       guard.lost && !here
-        ? paused(tr("Paused · The target changed. Ask again."))
+        ? (require("./paused").noteReason(
+            "finish (lost)",
+            "OSIMO couldn't see what its last step did, so it stopped to be safe.",
+          ),
+          paused(tr("Paused · The target changed. Ask again.")))
         : unsure(tr, guard.reason, !here);
   } else if (guard.unverifiedLaunch) {
     kind = "note";
@@ -2486,7 +2549,7 @@ async function keyboardTarget(signal, check, expected) {
   else if (driver.keyboardTarget) target = await driver.keyboardTarget(signal);
   else return null;
   signal.throwIfAborted();
-  if (!target) throw Error("Paused · The target changed. Ask again.");
+  if (!target) throw require("./paused").targetChanged();
   return target;
 }
 // Choosing a screen or pausing ends the previous Windows reader. A picture
@@ -2711,12 +2774,12 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
     if (typedIn && target && target !== typedIn)
-      throw Error("Paused · The target changed. Ask again.");
+      throw require("./paused").targetChanged();
     if (a.includes("click") || a === "open" || a === "press") typedIn = null;
     // A wait or a workflow lookup can separate the launch from the first
     // input. Check the app again once that input has its own target.
     if (physical && atApp) {
-      if (!atApp()) throw Error("Paused · The target changed. Ask again.");
+      if (!atApp()) throw require("./paused").targetChanged();
       atApp = null;
     }
     const checkKeys = async () => {
@@ -3318,7 +3381,13 @@ function connect() {
       if (message.startsWith("Paused · ")) return stop(message);
       // It ended without a word although a step is still missing.
       if (guard.unfinished && /^done[.!]?$/i.test(message))
-        return stop("Paused · The target changed. Ask again.");
+        return (
+          require("./paused").noteReason(
+            "done (unfinished)",
+            "The AI said it was done, but a step it planned hadn't run.",
+          ),
+          stop("Paused · The target changed. Ask again.")
+        );
       // After doing something, a few words are enough. An answer stays open.
       const end = () =>
         finish(
@@ -3637,7 +3706,7 @@ async function waylandCommand(event, input) {
       if (!previous) throw Error("Focus a window before opening OSIMO.");
       await wayland.send(step, previous, guard.signal, () => {
         if (!bar.isFocused() || !previous)
-          throw Error("Paused · The target changed. Ask again.");
+          throw require("./paused").targetChanged();
         bar.hide();
       });
     }
@@ -3684,7 +3753,7 @@ async function waitKeys(lifted, { signal, window, releasing, ...options }) {
       throw Error("Paused · You took control");
   }, window);
   if (!now || (window && now !== window))
-    throw Error("Paused · The target changed. Ask again.");
+    throw require("./paused").targetChanged();
 }
 // These commands are typed directly into the bar. They never enter the
 // model conversation, workflow files, or the bar's retry path.
@@ -4205,6 +4274,11 @@ else
         return callback(null);
       sharing.answer(callback);
     });
+    pill = windowFor("pill", { focusable: false, width: 300, height: 56 });
+    pill.setIgnoreMouseEvents(true);
+    pill.setContentProtection(true);
+    placePill();
+    screen.on("display-metrics-changed", placePill);
     overlay = windowFor("overlay", {
       focusable: false,
       ...primary().bounds,
