@@ -44,17 +44,18 @@ function origin(stack) {
     )
     .join(" < ");
 }
-function note(stack = new Error().stack) {
+function note(stack = new Error().stack, why) {
   const where = origin(stack);
   const reason =
+    why ??
     reasons.find(([pattern]) => pattern.test(where))?.[1] ??
     "Something on screen changed before OSIMO could act.";
   last = { at: Date.now(), where, reason };
   return last;
 }
-function targetChanged() {
+function targetChanged(why) {
   const error = Error(message);
-  note(error.stack);
+  note(error.stack, why);
   return error;
 }
 function noteReason(where, reason) {

@@ -112,6 +112,9 @@ async function computerCheck({
       ok: true,
       detail: pause.reason,
     });
+  // Where in OSIMO it came from, so a screenshot of this list is enough.
+  if (pause?.where)
+    rows.push({ name: "Pause code", ok: true, detail: pause.where });
   // opensky-fast: whether the OSIMO page reader in Chrome is connected.
   if (chrome) {
     const state = await probe(chrome);

@@ -1,3 +1,37 @@
+# OSIMO 1.1.0
+
+## One widget at the top of the screen
+
+- OSIMO is now just its logo at the top of the screen. Point at it to see the
+  buttons for typing, Settings and Stop. Click the logo to start or stop
+  listening.
+- The middle of the logo is a grey ring when OSIMO isn't listening and an
+  amber dot when it is. Sound bars move in the middle while you speak, and a
+  ring turns while the AI works. Listening stays on while it works.
+- The bottom-right chip is gone; the top widget does its job. The bar opens in
+  the same place when you type, and for replies and questions.
+- The widget's empty parts let clicks through to what's under it, and OSIMO's
+  own screenshots leave it out.
+
+## Microphone
+
+- Settings > Voice > Microphone lists the microphones on this PC. Pick one,
+  or keep "Windows default".
+
+## Fewer pauses
+
+- When the screen changes under OSIMO, it now looks again by itself (twice at
+  most) instead of stopping with "The target changed".
+- After opening an app, it waits up to 2 seconds for that app to come to the
+  front before it pauses.
+- "check my computer" now shows a "Pause code" line under "Last pause", which
+  says exactly where a pause came from.
+
+## Cleaner edges
+
+- The bar no longer has a shadow that was cut off at the window's edge, and
+  windows are fully clear past their rounded corners.
+
 # OSIMO 1.0.0
 
 OSIMO (Open Source Interactive Machine Operator) is the new name for this

@@ -289,58 +289,125 @@ let config = {},
   startedAtLogin = false;
 let toBar = (...message) => bar.webContents.send(...message);
 const ui = (name, data) => {
-  pillFollows(name, data);
+  orbSync();
   return bar && !bar.isDestroyed() && toBar("ui", name, data);
 };
-// The listening chip (OSIMO): while voice is on it stays on screen, also while
-// the AI works in the background, so it's clear that OSIMO still listens.
-// It never takes the keyboard or clicks, and screenshots leave it out.
-let pill,
-  pillWorking = "";
-function pillShow(data) {
-  if (!pill || pill.isDestroyed()) return;
-  pill.webContents.send("ui", "pill", data);
-  if (data?.state && !pill.isVisible()) pill.showInactive();
-  else if (!data?.state && pill.isVisible()) pill.hide();
-}
-function pillFollows(name, data) {
-  if (!pill) return;
+// OSIMO's widget at the top of the screen: the logo alone until pointed at.
+// It shows whether OSIMO listens, moves with your voice, turns while the AI
+// works and keeps listening, and opens the bar to type or for Settings. The
+// bar takes its place while it is open. It never takes the keyboard, and
+// screenshots leave it out.
+let orb,
+  orbQueued = false;
+function orbState() {
   const { wakeName, wakeOn } = require("./wake");
-  const listening = () => ({
-    state: "listening",
-    title: wakeOn()
-      ? tr("Listening for “{name}”", { name: wakeName() })
-      : tr("Listening"),
-    detail: tr("Say “stop” or press Esc to stop"),
-  });
-  if (name === "listening") {
-    pillWorking = "";
-    return voice && pillShow(listening());
-  }
-  if ((name === "status" || name === "answering") && voice) {
-    pillWorking = typeof data === "string" ? data : pillWorking;
-    return pillShow({
-      state: "working",
-      title: tr("Working, still listening"),
-      detail: pillWorking,
-    });
-  }
-  if (["end", "reset", "cancel", "release"].includes(name)) {
-    pillWorking = "";
-    setImmediate(() => pillShow(voice ? listening() : null));
-  }
+  const listening = !!voice;
+  const working = !!busy || reviewing();
+  const hearing = wakeOn()
+    ? tr("Listening for “{name}”", { name: wakeName() })
+    : tr("Listening");
+  return {
+    listening,
+    working,
+    hidden:
+      !config.onboarded ||
+      !!setup?.active ||
+      (!!bar && !bar.isDestroyed() && bar.isVisible()),
+    said: orbSaid,
+    caption:
+      orbSaid && !working
+        ? orbSaid
+        : working
+          ? [
+              listening ? tr("Working, still listening") : tr("Working"),
+              doingNow,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : listening
+            ? hearing
+            : tr("Click to listen"),
+    listenTitle: tr("Start listening"),
+    stopTitle: tr("Stop"),
+    typeTitle: tr("Type a request"),
+    settingsTitle: tr("Settings"),
+  };
 }
-function placePill() {
-  if (!pill || pill.isDestroyed()) return;
-  const { workArea } = screen.getPrimaryDisplay();
-  const width = 300,
-    height = 56;
-  pill.setBounds({
-    x: Math.round(workArea.x + workArea.width - width - 16),
-    y: Math.round(workArea.y + workArea.height - height - 16),
-    width,
-    height,
+let orbSaid = "",
+  orbSaidTimer;
+function orbNote(text) {
+  orbSaid = text;
+  clearTimeout(orbSaidTimer);
+  orbSaidTimer = setTimeout(() => {
+    orbSaid = "";
+    orbSync();
+  }, 5000);
+  orbSync();
+}
+function orbSync() {
+  if (orbQueued) return;
+  orbQueued = true;
+  setImmediate(() => {
+    orbQueued = false;
+    if (!orb || orb.isDestroyed()) return;
+    const state = orbState();
+    orb.webContents.send("ui", "orb", state);
+    if (state.hidden) orb.setIgnoreMouseEvents(true, { forward: true });
+    if (!orb.isVisible() && !state.hidden) orb.showInactive();
   });
+}
+const orbSize = { width: 360, height: 100 };
+function placeOrb() {
+  if (!orb || orb.isDestroyed()) return;
+  const anchor = layout?.anchor?.();
+  const { workArea } = anchor
+    ? screen.getDisplayNearestPoint({
+        x: Math.round(anchor.center),
+        y: Math.round(anchor.top),
+      })
+    : screen.getPrimaryDisplay();
+  const center = anchor?.center ?? workArea.x + workArea.width / 2;
+  const top = anchor?.top ?? workArea.y + 7;
+  orb.setBounds({
+    x: Math.round(
+      Math.max(
+        workArea.x,
+        Math.min(
+          center - orbSize.width / 2,
+          workArea.x + workArea.width - orbSize.width,
+        ),
+      ),
+    ),
+    y: Math.round(Math.max(workArea.y, top - 6)),
+    ...orbSize,
+  });
+}
+// The microphone level, for the sound bars, a few times a second.
+let levelPeak = 0,
+  levelAt = 0;
+function orbLevel(bytes) {
+  if (!orb || orb.isDestroyed() || !orb.isVisible()) return;
+  try {
+    const view = ArrayBuffer.isView(bytes)
+      ? bytes
+      : bytes instanceof ArrayBuffer
+        ? new Uint8Array(bytes)
+        : null;
+    if (!view || view.byteLength < 2) return;
+    const samples = new Int16Array(
+      view.buffer,
+      view.byteOffset,
+      Math.floor(view.byteLength / 2),
+    );
+    let sum = 0;
+    for (const sample of samples) sum += sample * sample;
+    levelPeak = Math.max(levelPeak, Math.sqrt(sum / samples.length));
+    const now = Date.now();
+    if (now - levelAt < 70) return;
+    levelAt = now;
+    orb.webContents.send("ui", "level", Math.round(levelPeak));
+    levelPeak = 0;
+  } catch {}
 }
 // What the menu says while something happens.
 let doingNow = "";
@@ -354,6 +421,19 @@ function end(kind, data) {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
   });
+  // Listening from the top widget leaves the bar closed. A reply or a
+  // question needs the bar; a short "Done" shows on the widget.
+  if (
+    voice &&
+    bar &&
+    !bar.isDestroyed() &&
+    !bar.isVisible() &&
+    !visibility?.parked
+  ) {
+    const long = kind === "reply" && String(data ?? "").length > 48;
+    if (long || kind === "notice" || kind === "paused") bar.showInactive();
+    else if (typeof data === "string" && data) orbNote(data);
+  }
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
 }
@@ -375,6 +455,27 @@ function rememberRequest(text) {
     text,
     number: numberCommand(text, numbers.active, config.language),
   };
+}
+const targetChangedMessage = "Paused · The target changed. Ask again.";
+const autoCarries = 2;
+function autoCarry() {
+  if (
+    !request?.text ||
+    request.inspect ||
+    request.readOnly ||
+    ranHere(request) ||
+    lesson ||
+    reviewing() ||
+    (request.carried ?? 0) >= autoCarries
+  )
+    return false;
+  request.carried = (request.carried ?? 0) + 1;
+  const mine = request;
+  ui("status", tr("The screen changed. Looking again…"));
+  setTimeout(() => {
+    if (request === mine && !busy) carryOn("carry");
+  }, 400);
+  return true;
 }
 const paused = (message) => ({
   title: tr("Paused"),
@@ -418,6 +519,9 @@ function problem(message) {
         : tr(message),
       right: { label: tr("OK"), act: "dismiss" },
     });
+  // A screen that moved under OSIMO is usually fine a moment later. Look
+  // again by itself, twice at most per request, before asking.
+  if (original === targetChangedMessage && autoCarry()) return;
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", paused(tr(message)));
   end(
@@ -965,6 +1069,8 @@ function settings() {
     languages: languageCatalog(),
     preferences: config.preferences || "",
     wakeWord: config.wakeWord ?? defaultWakeName,
+    microphone: config.microphone ?? "",
+    microphoneName: config.microphoneName ?? "",
     slow: !!config.slow,
     reviewMode: reviewMode(),
     shareControls: namesShared(),
@@ -2365,6 +2471,16 @@ async function openProgram(name) {
     if (target !== "calc.exe") return target;
   } else await shell.openExternal(target);
 }
+// A new app can take a moment to come to the front, and a launcher can hand
+// off to a window of its own. Wait up to two seconds before pausing.
+async function appInFront(atApp, signal) {
+  for (let i = 0; i < 10; i++) {
+    if (atApp()) return true;
+    await delay(200);
+    signal?.throwIfAborted();
+  }
+  return atApp();
+}
 function programInFront(expected) {
   const app = frontApp();
   return mac
@@ -2549,7 +2665,10 @@ async function keyboardTarget(signal, check, expected) {
   else if (driver.keyboardTarget) target = await driver.keyboardTarget(signal);
   else return null;
   signal.throwIfAborted();
-  if (!target) throw require("./paused").targetChanged();
+  if (!target)
+    throw require("./paused").targetChanged(
+      "No window had the keyboard when OSIMO was about to type.",
+    );
   return target;
 }
 // Choosing a screen or pausing ends the previous Windows reader. A picture
@@ -2774,12 +2893,17 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
     if (typedIn && target && target !== typedIn)
-      throw require("./paused").targetChanged();
+      throw require("./paused").targetChanged(
+        "A different window took the keyboard after OSIMO typed.",
+      );
     if (a.includes("click") || a === "open" || a === "press") typedIn = null;
     // A wait or a workflow lookup can separate the launch from the first
     // input. Check the app again once that input has its own target.
     if (physical && atApp) {
-      if (!atApp()) throw require("./paused").targetChanged();
+      if (!(await appInFront(atApp, signal)))
+        throw require("./paused").targetChanged(
+          "The app OSIMO opened wasn't in front when it was about to type or click.",
+        );
       atApp = null;
     }
     const checkKeys = async () => {
@@ -3511,6 +3635,22 @@ ipcMain.on("resize", (event, width, height) => {
     return;
   position({ width, height });
 });
+// The top widget's buttons. They only name a step, as the bar's do.
+ipcMain.on("orb", (event, what) => {
+  if (!orb || orb.isDestroyed() || event.sender !== orb.webContents) return;
+  if (what === "over") return orb.setIgnoreMouseEvents(false);
+  if (what === "away") return orb.setIgnoreMouseEvents(true, { forward: true });
+  if (what === "stop") return stop();
+  if (what === "type") return open();
+  if (what === "settings") return choose("settings");
+  if (what === "listen") {
+    if (waylandOnly || !config.onboarded || setup?.active) return open();
+    // Listening from the widget leaves the keyboard where it is.
+    if (bar.isVisible()) return choose("listen");
+    noteWindow();
+    return ui("listen");
+  }
+});
 ipcMain.on("stop", (event, reason) => {
   if (setup?.trial) return setup.failedTrial();
   if (event.sender === bar?.webContents && reason === "microphone")
@@ -3527,6 +3667,7 @@ ipcMain.on("hide", () => {
 ipcMain.on("audio", (_, bytes) => {
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
+  orbLevel(bytes);
   // While a question is open, nothing said reaches the AI.
   if (reviewing()) answer?.audio(bytes);
   else live?.audio(bytes);
@@ -3753,7 +3894,9 @@ async function waitKeys(lifted, { signal, window, releasing, ...options }) {
       throw Error("Paused · You took control");
   }, window);
   if (!now || (window && now !== window))
-    throw require("./paused").targetChanged();
+    throw require("./paused").targetChanged(
+      "A different window was in front after you approved the step.",
+    );
 }
 // These commands are typed directly into the bar. They never enter the
 // model conversation, workflow files, or the bar's retry path.
@@ -4019,6 +4162,10 @@ ipcMain.on("next", (event, act, updateRequest) => {
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
   if (act !== "retry" && act !== "carry") return;
+  return carryOn(act);
+});
+// Carry on, from the button or by itself after a pause.
+function carryOn(act) {
   // A stale retry for a local lesson must not reopen the microphone.
   if (lesson || request === null) return;
   // A live conversation has no words to repeat.
@@ -4052,7 +4199,7 @@ ipcMain.on("next", (event, act, updateRequest) => {
           text,
     number,
   );
-});
+}
 async function run(input, command) {
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
@@ -4177,8 +4324,12 @@ function windowFor(file, options) {
   const win = new BrowserWindow({
     frame: false,
     transparent: true,
+    // Fully clear, so nothing shows past the rounded corners.
+    backgroundColor: "#00000000",
     resizable: false,
     hasShadow: false,
+    roundedCorners: false,
+    thickFrame: false,
     show: false,
     alwaysOnTop: true,
     skipTaskbar: true,
@@ -4274,11 +4425,20 @@ else
         return callback(null);
       sharing.answer(callback);
     });
-    pill = windowFor("pill", { focusable: false, width: 300, height: 56 });
-    pill.setIgnoreMouseEvents(true);
-    pill.setContentProtection(true);
-    placePill();
-    screen.on("display-metrics-changed", placePill);
+    orb = windowFor("orb", { focusable: false, ...orbSize });
+    orb.setIgnoreMouseEvents(true, { forward: true });
+    orb.setContentProtection(true);
+    placeOrb();
+    screen.on("display-metrics-changed", placeOrb);
+    screen.on("display-added", placeOrb);
+    screen.on("display-removed", placeOrb);
+    bar.on("show", orbSync);
+    bar.on("hide", () => {
+      placeOrb();
+      orbSync();
+    });
+    bar.on("moved", placeOrb);
+    orb.webContents.once("did-finish-load", orbSync);
     overlay = windowFor("overlay", {
       focusable: false,
       ...primary().bounds,

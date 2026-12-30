@@ -1,0 +1,193 @@
+/* OSIMO's top widget: the logo alone, with its buttons when pointed at.
+   The window has room around it, so nothing is cut off at its edges. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  color: var(--color-text);
+  font:
+    500 var(--size-caption) / 1.3 system-ui,
+    "Segoe UI",
+    sans-serif;
+}
+#widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+  transition: opacity var(--motion-quick) var(--ease-out);
+}
+#widget.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+#tray {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    box-shadow var(--motion-quick) var(--ease-out);
+}
+.open #tray {
+  background: linear-gradient(
+    var(--color-surface-top),
+    var(--color-surface-bottom)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 6px 18px var(--color-shadow);
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.side {
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 36px;
+  opacity: 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  transition:
+    width var(--motion-quick) var(--ease-out),
+    opacity var(--motion-quick) var(--ease-out);
+}
+.open .side {
+  width: 36px;
+  opacity: 1;
+}
+.open .side[hidden] {
+  display: none;
+}
+.side:hover {
+  background: var(--color-line);
+}
+.side svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.side svg .fill {
+  fill: currentColor;
+  stroke: none;
+}
+#orb {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--color-surface-top),
+    var(--color-surface-bottom)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 4px 12px var(--color-shadow);
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+}
+.stop-a {
+  stop-color: var(--color-ice);
+}
+.stop-b {
+  stop-color: var(--color-indigo);
+}
+.ring {
+  fill: none;
+  stroke: url(#ring);
+  stroke-width: 4;
+  opacity: 0.55;
+  transition: opacity var(--motion-quick);
+}
+.listening .ring {
+  opacity: 1;
+}
+.spinner {
+  fill: none;
+  stroke: var(--color-sky);
+  stroke-width: 2.5;
+  stroke-dasharray: 30 140;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-origin: 32px 32px;
+}
+.working .spinner {
+  opacity: 1;
+  animation: spin 1s linear infinite;
+}
+/* The middle: hollow and grey when not listening, amber when listening. */
+.core {
+  fill: none;
+  stroke: var(--color-text-3);
+  stroke-width: 2.5;
+  transform-origin: 32px 32px;
+  transition: fill var(--motion-quick);
+}
+.listening .core {
+  fill: var(--color-primary);
+  stroke: var(--color-ice);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+.bars rect {
+  fill: var(--color-primary);
+  opacity: 0;
+  transition:
+    height 80ms linear,
+    y 80ms linear;
+}
+.speaking .core {
+  opacity: 0;
+}
+.speaking .bars rect {
+  opacity: 1;
+}
+#caption {
+  margin: 4px 0 0;
+  max-width: 300px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-solid);
+  color: var(--color-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity var(--motion-quick);
+}
+.open #caption:not(:empty),
+.said #caption:not(:empty) {
+  opacity: 1;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(0.82);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .core {
+    animation: none !important;
+  }
+}

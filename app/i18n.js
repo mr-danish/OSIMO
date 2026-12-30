@@ -1,8 +1,29 @@
 const korean = {
+  "Click to listen": "클릭하면 듣기 시작",
+  "Type a request": "요청 입력",
+  Working: "작업 중",
+  Microphone: "마이크",
+  "Windows default": "Windows 기본값",
+  "Follows the microphone chosen in Windows.":
+    "Windows에서 선택한 마이크를 따릅니다.",
+  "Microphone {number}": "마이크 {number}",
+  "The new microphone is used the next time OSIMO listens.":
+    "새 마이크는 OSIMO가 다음에 들을 때부터 사용됩니다.",
+  "Couldn’t list the microphones.": "마이크 목록을 가져오지 못했습니다.",
+  "Looking for microphones…": "마이크를 찾는 중…",
+  "The screen changed. Looking again…":
+    "화면이 바뀌었습니다. 다시 확인하는 중…",
+  "Pause code": "일시 중지 코드",
+  "A different window took the keyboard after OSIMO typed.":
+    "OSIMO가 입력한 뒤 다른 창이 키보드를 가져갔습니다.",
+  "The app OSIMO opened wasn't in front when it was about to type or click.":
+    "OSIMO가 연 앱이 입력하거나 클릭하려 할 때 맨 앞에 없었습니다.",
+  "A different window was in front after you approved the step.":
+    "단계를 승인한 뒤 다른 창이 맨 앞에 있었습니다.",
+  "No window had the keyboard when OSIMO was about to type.":
+    "OSIMO가 입력하려 할 때 키보드를 가진 창이 없었습니다.",
   "Listening for “{name}”": "“{name}” 호출을 듣는 중",
   Listening: "듣는 중",
-  "Say “stop” or press Esc to stop":
-    "멈추려면 “멈춰”라고 말하거나 Esc를 누르세요",
   "Working, still listening": "작업 중, 계속 듣는 중",
   "Wake word": "호출어",
   "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
@@ -936,9 +957,29 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Click to listen": "点按开始聆听",
+  "Type a request": "输入请求",
+  Working: "正在处理",
+  Microphone: "麦克风",
+  "Windows default": "Windows 默认",
+  "Follows the microphone chosen in Windows.": "跟随 Windows 中选择的麦克风。",
+  "Microphone {number}": "麦克风 {number}",
+  "The new microphone is used the next time OSIMO listens.":
+    "新的麦克风将在 OSIMO 下次聆听时使用。",
+  "Couldn’t list the microphones.": "无法列出麦克风。",
+  "Looking for microphones…": "正在查找麦克风…",
+  "The screen changed. Looking again…": "屏幕已变化，正在重新查看…",
+  "Pause code": "暂停代码",
+  "A different window took the keyboard after OSIMO typed.":
+    "OSIMO 输入后，另一个窗口获得了键盘。",
+  "The app OSIMO opened wasn't in front when it was about to type or click.":
+    "OSIMO 准备输入或点击时，它打开的应用不在最前面。",
+  "A different window was in front after you approved the step.":
+    "你批准该步骤后，最前面是另一个窗口。",
+  "No window had the keyboard when OSIMO was about to type.":
+    "OSIMO 准备输入时，没有窗口获得键盘。",
   "Listening for “{name}”": "正在聆听“{name}”",
   Listening: "正在聆听",
-  "Say “stop” or press Esc to stop": "说“停止”或按 Esc 停止",
   "Working, still listening": "正在处理，仍在聆听",
   "Wake word": "唤醒词",
   "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":
@@ -1867,9 +1908,29 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Click to listen": "點按開始聆聽",
+  "Type a request": "輸入要求",
+  Working: "正在處理",
+  Microphone: "麥克風",
+  "Windows default": "Windows 預設",
+  "Follows the microphone chosen in Windows.": "跟隨 Windows 中選擇的麥克風。",
+  "Microphone {number}": "麥克風 {number}",
+  "The new microphone is used the next time OSIMO listens.":
+    "新的麥克風將在 OSIMO 下次聆聽時使用。",
+  "Couldn’t list the microphones.": "無法列出麥克風。",
+  "Looking for microphones…": "正在尋找麥克風…",
+  "The screen changed. Looking again…": "螢幕已變更，正在重新查看…",
+  "Pause code": "暫停代碼",
+  "A different window took the keyboard after OSIMO typed.":
+    "OSIMO 輸入後，另一個視窗取得了鍵盤。",
+  "The app OSIMO opened wasn't in front when it was about to type or click.":
+    "OSIMO 準備輸入或點按時，它開啟的應用程式不在最前面。",
+  "A different window was in front after you approved the step.":
+    "你核准該步驟後，最前面是另一個視窗。",
+  "No window had the keyboard when OSIMO was about to type.":
+    "OSIMO 準備輸入時，沒有視窗取得鍵盤。",
   "Listening for “{name}”": "正在聆聽「{name}」",
   Listening: "正在聆聽",
-  "Say “stop” or press Esc to stop": "說「停止」或按 Esc 停止",
   "Working, still listening": "正在處理，仍在聆聽",
   "Wake word": "喚醒詞",
   "Your AI hears your voice directly, so the wake word can't be checked first. Use on-device speech for it.":

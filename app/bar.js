@@ -365,9 +365,20 @@ async function startVoice(automatic, trialId) {
   if (v !== version || !session) return;
   voice = true;
   show("listening");
-  const mic = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-  });
+  const audio = {
+    channelCount: 1,
+    echoCancellation: true,
+    noiseSuppression: true,
+  };
+  // The microphone chosen in Settings, or the default if it was unplugged.
+  let mic;
+  if (prefs?.microphone)
+    mic = await navigator.mediaDevices
+      .getUserMedia({
+        audio: { ...audio, deviceId: { exact: prefs.microphone } },
+      })
+      .catch(() => null);
+  mic ??= await navigator.mediaDevices.getUserMedia({ audio });
   if (v !== version) {
     mic.getTracks().forEach((t) => t.stop());
     return;

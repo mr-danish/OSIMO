@@ -18,6 +18,15 @@ const options = {
   language: (value) =>
     typeof value === "string" && languageCode(value) === value,
   preferences: (value) => typeof value === "string" && value.length <= 3000,
+  // The microphone's id from this computer. Empty follows the system default.
+  microphone: (value) =>
+    typeof value === "string" &&
+    value.length <= 200 &&
+    !/[\p{Cc}\p{Cf}]/u.test(value),
+  microphoneName: (value) =>
+    typeof value === "string" &&
+    value.length <= 200 &&
+    !/[\p{Cc}\p{Cf}]/u.test(value),
   // The wake word. Empty turns it off.
   wakeWord: (value) =>
     typeof value === "string" &&

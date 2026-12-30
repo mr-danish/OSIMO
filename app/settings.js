@@ -409,6 +409,12 @@ const pages = {
       ),
       section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
+        section(
+          "microphone",
+          tr("Microphone"),
+          prefs.microphoneName || tr("Windows default"),
+        ),
+      prefs.voice &&
         section("wake", tr("Wake word"), prefs.wakeWord || tr("Off")),
       prefs.voice &&
         toggles(
@@ -668,6 +674,51 @@ const pages = {
       tip(tr("These happen right away, without your AI.")),
     ];
   },
+  // Which microphone OSIMO listens with. The list comes from this computer.
+  microphone() {
+    const list = h("div", null, tip(tr("Looking for microphones…")));
+    navigator.mediaDevices
+      .enumerateDevices()
+      .then((devices) => {
+        const mics = devices.filter(
+          (d) =>
+            d.kind === "audioinput" &&
+            d.deviceId &&
+            !["default", "communications"].includes(d.deviceId),
+        );
+        const all = [
+          {
+            value: "",
+            title: tr("Windows default"),
+            detail: tr("Follows the microphone chosen in Windows."),
+          },
+          ...mics.map((d, i) => ({
+            value: d.deviceId,
+            title: d.label || tr("Microphone {number}", { number: i + 1 }),
+            detail: "",
+          })),
+        ];
+        list.replaceChildren(
+          choices(
+            tr("Microphone"),
+            all,
+            prefs.microphone || "",
+            attempt(async (id) => {
+              await set("microphone", id);
+              await set(
+                "microphoneName",
+                id ? all.find((m) => m.value === id)?.title || "" : "",
+              );
+            }),
+          ),
+          tip(tr("The new microphone is used the next time OSIMO listens.")),
+        );
+      })
+      .catch(() =>
+        list.replaceChildren(tip(tr("Couldn’t list the microphones."))),
+      );
+    return [list];
+  },
   // The name OSIMO answers to. It keeps listening, but only acts on what
   // comes after this name.
   wake() {
@@ -755,6 +806,7 @@ const titles = {
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
   wake: ["Wake word", "voice"],
+  microphone: ["Microphone", "voice"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],

@@ -3,9 +3,9 @@
 #bar {
   --command-height: 46px;
   border-radius: var(--radius-sheet);
-  box-shadow:
-    inset 0 0 0 1px var(--color-line),
-    0 12px 32px var(--color-shadow);
+  /* No outer shadow: the window ends at the bar's edge, so a shadow would be
+     cut off there and show as square corners. */
+  box-shadow: inset 0 0 0 1px var(--color-line);
   margin: 0 auto;
   overflow: hidden;
   position: relative;
