@@ -1,7 +1,7 @@
 {
   "name": "osimo",
   "productName": "OSIMO",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "OSIMO (Open Source Interactive Machine Operator): control your desktop by voice or text",
   "author": "Muhammad Danish (OSIMO), based on OpenSky by Saad Kamal and Opensky contributors",
@@ -45,7 +45,7 @@
   "build": {
     "appId": "app.osimo.desktop",
     "copyright": "Copyright (c) 2026 Muhammad Danish. Based on OpenSky, Copyright (c) 2026 Saad Kamal and Opensky contributors",
-    "buildVersion": "1.1.0.0",
+    "buildVersion": "1.1.1.0",
     "files": [
       "app/**",
       "assets/**",

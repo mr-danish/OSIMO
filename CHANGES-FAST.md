@@ -1,3 +1,11 @@
+# OSIMO 1.1.1
+
+- Fixes OSIMO 1.1.0 starting with nothing on screen. The new top widget was
+  set up before the bar existed, so starting stopped halfway: OSIMO's
+  processes kept running, but no widget, bar or tray icon appeared.
+- If starting ever fails again, OSIMO now says so in a message and saves the
+  reason in `startup-error.log` in `%APPDATA%\OSIMO`.
+
 # OSIMO 1.1.0
 
 ## One widget at the top of the screen
