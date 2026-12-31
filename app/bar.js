@@ -317,11 +317,15 @@ function fail(e) {
 // Talking back: OSIMO reads its answers out with the voices that come with
 // Windows (or the Mac), when Settings > Voice > Talk back is on.
 let speakingUntil = 0;
-function say(text) {
+function say(text, always = false) {
   const words = String(text ?? "")
     .replace(/^Done · /, "")
     .trim();
-  if (!prefs?.talkBack || !words || typeof speechSynthesis === "undefined")
+  if (
+    (!prefs?.talkBack && !always) ||
+    !words ||
+    typeof speechSynthesis === "undefined"
+  )
     return;
   try {
     speechSynthesis.cancel();
@@ -340,8 +344,10 @@ function say(text) {
     speechSynthesis.speak(line);
   } catch {}
 }
-function finish({ kind, text, notice: problem }) {
+function finish({ kind, text, notice: problem, quiet }) {
   clearTimeout(startErrorTimer);
+  // The top icon shows this one. The bar only goes back to rest.
+  if (quiet) return show(voice ? "listening" : "idle");
   if (kind === "reply" || kind === "done") say(text);
   else if (kind === "notice")
     say(problem?.title + ". " + (problem?.text ?? ""));
@@ -948,6 +954,10 @@ sky.on("ui", async (name, data) => {
       break;
     case "reset":
       reset();
+      break;
+    case "say":
+      // A question OSIMO asks out loud, so it can be answered by voice.
+      say(data, true);
       break;
     case "hidden":
       // Closed: next time it opens as the icon again, unless asked to type.

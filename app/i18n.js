@@ -1,4 +1,11 @@
 const korean = {
+  "Carrying on": "계속합니다",
+  "Say yes if it worked, or say look again.":
+    "됐으면 '네'라고, 아니면 '다시 봐'라고 말하세요.",
+  "Should I carry on? Say yes or stop.":
+    "계속할까요? '네' 또는 '멈춰'라고 말하세요.",
+  "Should I try again? Say yes or no.":
+    "다시 해 볼까요? '네' 또는 '아니요'라고 말하세요.",
   "Talk back": "음성으로 답하기",
   "Reads answers out loud with your computer's own voice":
     "컴퓨터의 기본 음성으로 답을 읽어 줍니다",
@@ -968,6 +975,11 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Carrying on": "继续",
+  "Say yes if it worked, or say look again.":
+    "如果成功了就说“是”，否则说“再看看”。",
+  "Should I carry on? Say yes or stop.": "要继续吗？请说“是”或“停止”。",
+  "Should I try again? Say yes or no.": "要再试一次吗？请说“是”或“不”。",
   "Talk back": "语音回答",
   "Reads answers out loud with your computer's own voice":
     "用电脑自带的声音朗读回答",
@@ -1928,6 +1940,11 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Carrying on": "繼續",
+  "Say yes if it worked, or say look again.":
+    "如果成功了就說「是」，否則說「再看看」。",
+  "Should I carry on? Say yes or stop.": "要繼續嗎？請說「是」或「停止」。",
+  "Should I try again? Say yes or no.": "要再試一次嗎？請說「是」或「不」。",
   "Talk back": "語音回答",
   "Reads answers out loud with your computer's own voice":
     "用電腦內建的聲音朗讀回答",

@@ -27,6 +27,20 @@ function show(next) {
   $("settings").title = state.settingsTitle || $("settings").title;
   $("stop").title = state.stopTitle || $("stop").title;
   $("caption").textContent = state.caption || "";
+  // A question waits here; say the answer, or click it.
+  const card = state.card;
+  $("card").hidden = !card;
+  widget.classList.toggle("asking", !!card);
+  if (card) {
+    $("card-title").textContent = card.title;
+    $("card-text").textContent = card.text;
+    for (const side of ["left", "right"]) {
+      const button = $("card-" + side);
+      button.hidden = !card[side];
+      button.textContent = card[side]?.label ?? "";
+      button.onclick = () => sky.send("orb", "act:" + card[side].act);
+    }
+  }
   widget.classList.toggle("said", !!state.said);
   if (!state.listening) quiet();
 }
@@ -65,7 +79,7 @@ function pointAt(on) {
 }
 document.addEventListener("mousemove", (event) => {
   const target = document.elementFromPoint(event.clientX, event.clientY);
-  pointAt(!!target?.closest("#tray, #caption"));
+  pointAt(!!target?.closest("#tray, #caption, #card"));
 });
 document.addEventListener("mouseleave", () => pointAt(false));
 

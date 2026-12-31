@@ -315,6 +315,18 @@ function orbState() {
       !!setup?.active ||
       (!!bar && !bar.isDestroyed() && bar.isVisible()),
     said: orbSaid,
+    card: orbCard && {
+      title: orbCard.title || "",
+      text: orbCard.text || "",
+      left: orbCard.left?.label && {
+        label: orbCard.left.label,
+        act: orbCard.left.act,
+      },
+      right: orbCard.right?.label && {
+        label: orbCard.right.label,
+        act: orbCard.right.act,
+      },
+    },
     caption:
       orbSaid && !working
         ? orbSaid
@@ -333,6 +345,71 @@ function orbState() {
     typeTitle: tr("Type a request"),
     settingsTitle: tr("Settings"),
   };
+}
+const iconOnly = () => !waylandOnly && config.iconOnly !== false;
+// A question on the top icon, waiting for a spoken, typed or clicked answer.
+let orbCard = null;
+const cardActs = ["dismiss", "carry", "retry"];
+function orbEnd(kind, data) {
+  const card =
+    kind === "notice"
+      ? data
+      : kind === "paused"
+        ? { title: tr("Paused"), text: String(data ?? "") }
+        : null;
+  // A question with buttons the icon can't answer still needs the bar.
+  if (
+    card &&
+    [card.left?.act, card.right?.act].some((a) => a && !cardActs.includes(a))
+  ) {
+    ui("end", {
+      kind,
+      ...(kind === "notice" ? { notice: data } : { text: data }),
+    });
+    bar?.showInactive?.();
+    return setup?.ended(kind);
+  }
+  // The bar's own state still has to finish, without showing anything.
+  ui("end", {
+    kind,
+    quiet: true,
+    ...(kind === "notice" ? { notice: data } : { text: data }),
+  });
+  setup?.ended(kind);
+  if (card) return askOnOrb(card);
+  if (typeof data === "string" && data) {
+    orbNote(data);
+    if (config.talkBack === true) ui("say", data);
+  }
+}
+function askOnOrb(card) {
+  const { question, kindOf } = require("./voice-answer");
+  orbCard = card;
+  orbSync();
+  if (config.voice === false) return;
+  ui("say", question(card, tr));
+  if (!kindOf(card)) return;
+  // Listen for the answer, without the wake word, while it is asked.
+  require("./wake").wakeFor(20000);
+  if (!voice && !bar.isVisible()) {
+    noteWindow();
+    ui("listen");
+  }
+}
+// The answer to the question on the icon: Stop, Carry on, Look again, Retry.
+function cardAct(act) {
+  const card = orbCard;
+  orbCard = null;
+  orbSync();
+  if (!card || !cardActs.includes(act)) return;
+  if (act === "carry" || act === "retry") carryOn(act);
+}
+function cardAnswer(text) {
+  if (!orbCard) return null;
+  const act = require("./voice-answer").answer(orbCard, text);
+  if (!act) return null;
+  setTimeout(() => cardAct(act), 60);
+  return act === "dismiss" ? tr("OK") : tr("Carrying on");
 }
 let orbSaid = "",
   orbSaidTimer;
@@ -357,7 +434,7 @@ function orbSync() {
     if (!orb.isVisible() && !state.hidden) orb.showInactive();
   });
 }
-const orbSize = { width: 360, height: 100 };
+const orbSize = { width: 360, height: 250 };
 function placeOrb() {
   if (!orb || orb.isDestroyed()) return;
   const anchor = layout?.anchor?.();
@@ -418,23 +495,12 @@ const status = (text) => {
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 function end(kind, data) {
+  if (iconOnly() && !(bar && !bar.isDestroyed() && bar.isVisible()))
+    return orbEnd(kind, data);
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
   });
-  // Listening from the top widget leaves the bar closed. A reply or a
-  // question needs the bar; a short "Done" shows on the widget.
-  if (
-    voice &&
-    bar &&
-    !bar.isDestroyed() &&
-    !bar.isVisible() &&
-    !visibility?.parked
-  ) {
-    const long = kind === "reply" && String(data ?? "").length > 48;
-    if (long || kind === "notice" || kind === "paused") bar.showInactive();
-    else if (typeof data === "string" && data) orbNote(data);
-  }
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
 }
@@ -1557,7 +1623,21 @@ function position(size) {
   if (mac) bar.invalidateShadow();
 }
 // The icon, the shortcut and a second launch all lead here.
+// Typing is the one thing that opens the bar: the text box and nothing else.
+function typeNow() {
+  orbCard = null;
+  return show({ listen: false });
+}
+// The bar opens on the icon's Type button. Opening OSIMO otherwise, with the
+// shortcut or the tray, starts listening on the icon instead.
+function listenOnIcon() {
+  if (voice) return;
+  noteWindow();
+  ui("listen");
+}
 function open() {
+  if (config.onboarded && iconOnly() && !setup?.active)
+    return config.voice === false ? typeNow() : listenOnIcon();
   if (waylandOnly || config.onboarded) return show();
   if (setup.active) return setup.returnToWindow();
   return setup.open(config.setupStep || "welcome");
@@ -3460,6 +3540,9 @@ function connect() {
     workflow: (text) => {
       timing.begin("voice");
       timing.mark("transcript");
+      // An answer to the question on the icon, such as "yes" or "stop".
+      const answered = cardAnswer(text);
+      if (answered) return answered;
       if (spokenStop(text)) {
         stop();
         return tr("Stopped");
@@ -3513,6 +3596,7 @@ function connect() {
     partial: (text) => {
       heardLast = text;
       ui("partial", text);
+      if (iconOnly()) orbNote("“" + text + "”");
     },
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);
@@ -3688,7 +3772,13 @@ ipcMain.on("orb", (event, what) => {
   if (what === "over") return orb.setIgnoreMouseEvents(false);
   if (what === "away") return orb.setIgnoreMouseEvents(true, { forward: true });
   if (what === "stop") return stop();
-  if (what === "type") return open();
+  if (what === "type") return typeNow();
+  if (typeof what === "string" && what.startsWith("act:")) {
+    const act = what.slice(4);
+    const allowed = [orbCard?.left?.act ?? "dismiss", orbCard?.right?.act];
+    if (orbCard && allowed.includes(act)) cardAct(act);
+    return;
+  }
   if (what === "settings") return choose("settings");
   if (what === "listen") {
     if (waylandOnly || !config.onboarded || setup?.active) return open();
@@ -4155,6 +4245,7 @@ async function computerCommand(task) {
 ipcMain.on("command", (event, input, editor) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
+  if (cardAnswer(input)) return;
   if (waylandOnly) return waylandCommand(event, input);
   const handled = manageLearning(input, editor);
   if (handled) return handled;
@@ -4248,6 +4339,10 @@ function carryOn(act) {
   );
 }
 async function run(input, command) {
+  if (orbCard) {
+    orbCard = null;
+    orbSync();
+  }
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
   if (windowOnly.active && !windowOnly.pin) {
@@ -4507,6 +4602,25 @@ else
       if (windows) trueFocus(bar, () => driver.active());
       toBar = mail(bar.webContents);
       visibility = new Visibility(bar, driver, driver.leaving && barLeaves);
+      visibility.stayHidden = () => iconOnly() && !setup?.active;
+      // Icon only: clicking away from the text box or Settings closes the
+      // bar, and the icon at the top comes back.
+      bar.on("blur", () => {
+        if (!iconOnly()) return;
+        setTimeout(() => {
+          if (
+            bar.isDestroyed() ||
+            !bar.isVisible() ||
+            bar.isFocused() ||
+            busy ||
+            reviewing() ||
+            setup?.active ||
+            visibility?.parked
+          )
+            return;
+          bar.hide();
+        }, 400);
+      });
       if (waylandOnly)
         bar.on("blur", () => {
           previous = undefined;
@@ -4580,6 +4694,8 @@ else
         if (bar.isVisible() && bar.isFocused()) {
           stop();
           hideBar();
+        } else if (iconOnly() && config.onboarded && (voice || busy)) {
+          stop();
         } else {
           open();
         }
@@ -4644,6 +4760,8 @@ else
           return setup.open(config.setupStep || "welcome");
         if (process.argv.includes("--settings") && !waylandOnly)
           return choose("settings");
+        // Icon only: OSIMO starts as its icon at the top of the screen.
+        if (iconOnly()) return orbSync();
         visibility.showOnReady(show, voice);
       });
       bar.on("closed", () => {

@@ -122,6 +122,11 @@ function afterWake(text, { now = Date.now(), isStop = () => false } = {}) {
   awakeUntil = 0;
   return rest;
 }
+// Wake for a while without the name, for a spoken answer to a question
+// OSIMO just asked, such as "yes" or "carry on".
+function wakeFor(ms, now = Date.now()) {
+  awakeUntil = Math.max(awakeUntil, now + ms);
+}
 // For the command parser: drop a leading name the way "please" is dropped.
 function stripName(text) {
   const words = String(text).split(/\s+/);
@@ -143,6 +148,7 @@ function calls(text, now = Date.now()) {
   return !!findName(words);
 }
 module.exports = {
+  wakeFor,
   calls,
   afterWake,
   setWakeName,

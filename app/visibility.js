@@ -181,6 +181,8 @@ class Visibility {
   restore(recover = true) {
     if (!this.parked) return;
     this.parked = false;
+    // OSIMO's top icon shows the rest, so the bar stays closed.
+    if (this.stayHidden?.()) return;
     if (!this.win.isDestroyed() && !this.win.isVisible())
       recover ? this.reveal() : this.show();
   }
