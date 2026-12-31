@@ -1,3 +1,27 @@
+# OSIMO 1.3.0
+
+## Only the icon, in every state
+
+- Opening OSIMO with the shortcut or the tray starts listening on the icon.
+  The bar opens only when you press Type or open Settings, and closes again
+  when you click away. It no longer comes back after work or while thinking.
+- What OSIMO heard, replies, short notes and questions show under the top
+  icon.
+
+## Questions by voice
+
+- When OSIMO stops to ask something, such as "Did that work?" or "Paused",
+  it asks out loud and listens for the answer, without the wake word:
+  - "Did that work?": say yes (it worked) or no / look again.
+  - "Paused": say yes / carry on, or no / stop.
+  - "Try again?": say yes or no.
+- You can also type the answer, or click the buttons under the icon.
+
+## README
+
+- The README now describes OSIMO, with one credit line near the end, and
+  no pictures.
+
 # OSIMO 1.2.0
 
 ## Fewer pauses
