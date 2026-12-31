@@ -458,7 +458,7 @@ function rememberRequest(text) {
   };
 }
 const targetChangedMessage = "Paused · The target changed. Ask again.";
-const autoCarries = 2;
+const autoCarries = 3;
 function autoCarry() {
   if (
     !request?.text ||
@@ -520,8 +520,8 @@ function problem(message) {
         : tr(message),
       right: { label: tr("OK"), act: "dismiss" },
     });
-  // A screen that moved under OSIMO is usually fine a moment later. Look
-  // again by itself, twice at most per request, before asking.
+  // A screen that moved under OSIMO is usually fine a moment later. Take a
+  // fresh look and carry on by itself, three times at most per request.
   if (original === targetChangedMessage && autoCarry()) return;
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", paused(tr(message)));
@@ -1070,6 +1070,7 @@ function settings() {
     languages: languageCatalog(),
     preferences: config.preferences || "",
     wakeWord: config.wakeWord ?? defaultWakeName,
+    iconOnly: config.iconOnly ?? true,
     microphone: config.microphone ?? "",
     microphoneName: config.microphoneName ?? "",
     slow: !!config.slow,
@@ -1535,6 +1536,8 @@ setupHandler("testAccess", async (event) => {
   }
 });
 const layout = new BarBounds();
+// At rest the bar can be as small as the OSIMO icon.
+layout.minWidth = 96;
 const trimBar = () => {
   if (!windows || !layout.last) return;
   const { scaleFactor } = screen.getDisplayMatching(bar.getBounds());
@@ -2114,6 +2117,7 @@ function listeningTip() {
 // Ran without the AI.
 const ranHere = (request) =>
   !!request && (request.number !== undefined || isWorkflow(request.text));
+let lostCarry = false;
 function finish(message, kind = "done") {
   timing.end(kind);
   clearThinkingBar();
@@ -2124,6 +2128,12 @@ function finish(message, kind = "done") {
       lesson || request === null || (!request && voice) || ranHere(request);
     if (here) request = null;
     else if (request) request.inspect = true;
+    // It lost sight of what its last step did. Take a fresh look and carry
+    // on, instead of asking, as for any other change on screen.
+    if (guard.lost && !here && request) {
+      request.inspect = false;
+      lostCarry = true;
+    }
     message =
       guard.lost && !here
         ? (require("./paused").noteReason(
@@ -2160,7 +2170,9 @@ function finish(message, kind = "done") {
   placed = undefined;
   busy = false;
   if (holding === "interrupted") holding = "clicked";
-  end(kind, message);
+  const carried = lostCarry && autoCarry();
+  lostCarry = false;
+  if (!carried) end(kind, message);
   ui("busy", false);
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");
@@ -3636,6 +3648,13 @@ ipcMain.on("resize", (event, width, height) => {
     return;
   position({ width, height });
 });
+// The bar has nothing left to show. Close it so the top icon comes back,
+// but never in the middle of work or a question.
+ipcMain.on("rest", (event) => {
+  if (event.sender !== bar?.webContents || bar.isDestroyed()) return;
+  if (busy || reviewing() || setup?.active || !bar.isVisible()) return;
+  hideBar();
+});
 // The top widget's buttons. They only name a step, as the bar's do.
 ipcMain.on("orb", (event, what) => {
   if (!orb || orb.isDestroyed() || event.sender !== orb.webContents) return;
@@ -4455,6 +4474,7 @@ else
       bar.on("hide", () => {
         placeOrb();
         orbSync();
+        ui("hidden");
       });
       bar.on("moved", placeOrb);
       if (windows) trueFocus(bar, () => driver.active());

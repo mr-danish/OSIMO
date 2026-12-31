@@ -38,6 +38,10 @@
   height: var(--command-height);
   padding: 0 6px 0 7px;
 }
+/* At rest the bar is the OSIMO icon, with Type and the mic beside it. */
+#bar:not(.typing) #command {
+  justify-content: center;
+}
 #command img {
   -webkit-app-region: drag;
   border-radius: 50%;

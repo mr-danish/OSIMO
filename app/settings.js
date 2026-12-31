@@ -224,6 +224,16 @@ const pages = {
             attempt((value) => set("show", value)),
           ),
         ),
+      toggles(
+        tr("Rest as the icon"),
+        tr(
+          prefs.iconOnly
+            ? "The text box opens when you choose Type"
+            : "The text box shows whenever the bar is open",
+        ),
+        prefs.iconOnly,
+        attempt((on) => set("iconOnly", on)),
+      ),
       prefs.startAtLoginAvailable &&
         toggles(
           tr("Open at login"),

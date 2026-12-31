@@ -3,6 +3,9 @@ const input = $("prompt");
 const panel = $("bar");
 const closeReply = $("close-reply");
 let practice = "";
+// OSIMO rests as its icon. The text box shows only after you choose to type.
+let typing = false,
+  restTimer;
 const lastBarButton = () => ($("go").hidden ? $("gear") : $("go"));
 const wave = new Wave($("wave"));
 closeReply.append(draw("close"));
@@ -40,6 +43,10 @@ let size = { width: 240, height: 42 },
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
+  if (prefs?.iconOnly && !typing && !lesson && !practice) {
+    if (mode === "idle") return 104;
+    if (mode === "listening" && !said) return 104;
+  }
   // Pointing at the bar shows Settings in the field's room. Growing from the
   // center would move the microphone out from under the pointer.
   if (mode === "idle" && (!hint || input.value)) return input.value ? 320 : 240;
@@ -95,7 +102,13 @@ function refresh() {
   );
   panel.classList.toggle("listening", mode === "listening");
   panel.classList.toggle("heard", mode === "listening" && !!said);
-  input.hidden = !idle;
+  const typeMode = !prefs?.iconOnly || typing || !!lesson || !!practice;
+  panel.classList.toggle("typing", typeMode);
+  input.hidden = !idle || !typeMode;
+  $("type").hidden = !idle || typeMode || !!prefs?.wayland;
+  $("type").replaceChildren(draw("keyboard"));
+  $("type").title = tr("Type a request");
+  $("type").setAttribute("aria-label", $("type").title);
   const hasReply = !$("sheet").hidden && $("sheet").dataset.kind === "reply";
   input.placeholder = lesson
     ? lesson.editor
@@ -111,7 +124,7 @@ function refresh() {
   $("words").textContent = said;
   $("rec").hidden = !recording;
   $("wave").hidden = mode !== "listening";
-  $("gear").hidden = !idle || !!prefs?.wayland;
+  $("gear").hidden = !idle || !typeMode || !!prefs?.wayland;
   const open = !$("settings").hidden;
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
@@ -132,6 +145,17 @@ function refresh() {
   $("go").replaceChildren(draw(typed ? "send" : "mic"));
   $("go").title = tr(typed ? "Send" : "Start listening");
   $("go").setAttribute("aria-label", $("go").title);
+  // With nothing left to show, the bar goes and the icon at the top returns.
+  clearTimeout(restTimer);
+  if (
+    prefs?.iconOnly &&
+    !typeMode &&
+    idle &&
+    !running &&
+    $("sheet").hidden &&
+    $("settings").hidden
+  )
+    restTimer = setTimeout(() => sky.send("rest"), 600);
   if (mode === "listening") wave.start();
   else wave.stop();
   fit();
@@ -434,6 +458,11 @@ async function startVoice(automatic, trialId) {
     }
   }
 }
+$("type").onclick = () => {
+  typing = true;
+  refresh();
+  input.focus();
+};
 $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (input.value.trim()) {
@@ -444,6 +473,7 @@ $("command").onsubmit = async (e) => {
     else {
       sky.send("command", input.value);
       input.value = "";
+      typing = false;
     }
     refresh();
   } else if (lesson || prefs?.wayland || prefs?.voice === false) return;
@@ -792,6 +822,10 @@ sky.on("ui", async (name, data) => {
       announce(practice);
       break;
     case "focus":
+      if (!practice && !typing) {
+        typing = true;
+        refresh();
+      }
       if ($("settings").hidden)
         (practice && data === "last" ? lastBarButton() : input).focus();
       break;
@@ -879,6 +913,10 @@ sky.on("ui", async (name, data) => {
       break;
     case "reset":
       reset();
+      break;
+    case "hidden":
+      // Closed: next time it opens as the icon again, unless asked to type.
+      typing = false;
       break;
     case "release":
       // A previous task can finish while the microphone is opening.

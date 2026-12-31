@@ -18,6 +18,9 @@ const options = {
   language: (value) =>
     typeof value === "string" && languageCode(value) === value,
   preferences: (value) => typeof value === "string" && value.length <= 3000,
+  // Rest as the icon and show the text box only after Type. Off keeps the
+  // text box open whenever the bar is.
+  iconOnly: (value) => typeof value === "boolean",
   // The microphone's id from this computer. Empty follows the system default.
   microphone: (value) =>
     typeof value === "string" &&

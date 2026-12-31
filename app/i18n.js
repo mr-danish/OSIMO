@@ -1,4 +1,10 @@
 const korean = {
+  "Rest as the icon":
+    "아이콘으로 대기",
+  "The text box opens when you choose Type":
+    "입력을 선택하면 입력란이 열립니다",
+  "The text box shows whenever the bar is open":
+    "바가 열려 있으면 항상 입력란이 보입니다",
   "Click to listen": "클릭하면 듣기 시작",
   "Type a request": "요청 입력",
   Working: "작업 중",
@@ -957,6 +963,12 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Rest as the icon":
+    "平时只显示图标",
+  "The text box opens when you choose Type":
+    "选择“输入”时才显示输入框",
+  "The text box shows whenever the bar is open":
+    "栏打开时始终显示输入框",
   "Click to listen": "点按开始聆听",
   "Type a request": "输入请求",
   Working: "正在处理",
@@ -1908,6 +1920,12 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Rest as the icon":
+    "平時只顯示圖示",
+  "The text box opens when you choose Type":
+    "選擇「輸入」時才顯示輸入框",
+  "The text box shows whenever the bar is open":
+    "列開啟時一律顯示輸入框",
   "Click to listen": "點按開始聆聽",
   "Type a request": "輸入要求",
   Working: "正在處理",
