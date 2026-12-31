@@ -1,6 +1,11 @@
 const korean = {
-  "Rest as the icon":
-    "아이콘으로 대기",
+  "Talk back": "음성으로 답하기",
+  "Reads answers out loud with your computer's own voice":
+    "컴퓨터의 기본 음성으로 답을 읽어 줍니다",
+  "Remember recent requests": "최근 요청 기억",
+  "Follow-ups like “close it” work for two hours. Off forgets them.":
+    "“닫아 줘” 같은 후속 요청이 두 시간 동안 통합니다. 끄면 잊습니다.",
+  "Rest as the icon": "아이콘으로 대기",
   "The text box opens when you choose Type":
     "입력을 선택하면 입력란이 열립니다",
   "The text box shows whenever the bar is open":
@@ -963,12 +968,15 @@ const korean = {
 };
 
 const simplifiedChinese = {
-  "Rest as the icon":
-    "平时只显示图标",
-  "The text box opens when you choose Type":
-    "选择“输入”时才显示输入框",
-  "The text box shows whenever the bar is open":
-    "栏打开时始终显示输入框",
+  "Talk back": "语音回答",
+  "Reads answers out loud with your computer's own voice":
+    "用电脑自带的声音朗读回答",
+  "Remember recent requests": "记住最近的请求",
+  "Follow-ups like “close it” work for two hours. Off forgets them.":
+    "像“关掉它”这样的后续请求两小时内有效。关闭后会忘记。",
+  "Rest as the icon": "平时只显示图标",
+  "The text box opens when you choose Type": "选择“输入”时才显示输入框",
+  "The text box shows whenever the bar is open": "栏打开时始终显示输入框",
   "Click to listen": "点按开始聆听",
   "Type a request": "输入请求",
   Working: "正在处理",
@@ -1920,12 +1928,15 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
-  "Rest as the icon":
-    "平時只顯示圖示",
-  "The text box opens when you choose Type":
-    "選擇「輸入」時才顯示輸入框",
-  "The text box shows whenever the bar is open":
-    "列開啟時一律顯示輸入框",
+  "Talk back": "語音回答",
+  "Reads answers out loud with your computer's own voice":
+    "用電腦內建的聲音朗讀回答",
+  "Remember recent requests": "記住最近的要求",
+  "Follow-ups like “close it” work for two hours. Off forgets them.":
+    "像「關掉它」這樣的後續要求兩小時內有效。關閉後會忘記。",
+  "Rest as the icon": "平時只顯示圖示",
+  "The text box opens when you choose Type": "選擇「輸入」時才顯示輸入框",
+  "The text box shows whenever the bar is open": "列開啟時一律顯示輸入框",
   "Click to listen": "點按開始聆聽",
   "Type a request": "輸入要求",
   Working: "正在處理",

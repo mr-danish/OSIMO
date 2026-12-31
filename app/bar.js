@@ -314,8 +314,38 @@ function fail(e) {
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
+// Talking back: OSIMO reads its answers out with the voices that come with
+// Windows (or the Mac), when Settings > Voice > Talk back is on.
+let speakingUntil = 0;
+function say(text) {
+  const words = String(text ?? "")
+    .replace(/^Done · /, "")
+    .trim();
+  if (!prefs?.talkBack || !words || typeof speechSynthesis === "undefined")
+    return;
+  try {
+    speechSynthesis.cancel();
+    const line = new SpeechSynthesisUtterance(words.slice(0, 600));
+    line.lang = document.documentElement.lang || navigator.language;
+    const voice = speechSynthesis
+      .getVoices()
+      .find((v) => v.lang?.startsWith(line.lang.slice(0, 2)) && v.localService);
+    if (voice) line.voice = voice;
+    // The microphone hears silence while OSIMO speaks, so its own voice
+    // never becomes a request.
+    speakingUntil = performance.now() + 60000;
+    line.onend = line.onerror = () => {
+      speakingUntil = performance.now() + 300;
+    };
+    speechSynthesis.speak(line);
+  } catch {}
+}
 function finish({ kind, text, notice: problem }) {
   clearTimeout(startErrorTimer);
+  if (kind === "reply" || kind === "done") say(text);
+  else if (kind === "notice")
+    say(problem?.title + ". " + (problem?.text ?? ""));
+  else if (kind === "paused") say(text);
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
   if (kind === "missed" && !text) return show(voice ? "listening" : "idle");
@@ -442,7 +472,12 @@ async function startVoice(automatic, trialId) {
       refresh();
     }
     wave.set(loudness(data));
-    sky.send("audio", data);
+    sky.send(
+      "audio",
+      performance.now() < speakingUntil
+        ? new data.constructor(data.length)
+        : data,
+    );
   };
   context
     .createMediaStreamSource(stream)

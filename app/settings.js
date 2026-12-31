@@ -426,6 +426,18 @@ const pages = {
         ),
       prefs.voice &&
         section("wake", tr("Wake word"), prefs.wakeWord || tr("Off")),
+      toggles(
+        tr("Talk back"),
+        tr("Reads answers out loud with your computer's own voice"),
+        prefs.talkBack,
+        attempt((on) => set("talkBack", on)),
+      ),
+      toggles(
+        tr("Remember recent requests"),
+        tr("Follow-ups like “close it” work for two hours. Off forgets them."),
+        prefs.memory,
+        attempt((on) => set("memory", on)),
+      ),
       prefs.voice &&
         toggles(
           tr("Start listening when OSIMO opens"),

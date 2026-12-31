@@ -1023,6 +1023,7 @@ function change(name, value) {
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
   if (name === "wakeWord") setWakeName(value);
+  if (name === "memory" && value === false) recall().clear();
   // These shape a session, so the next request starts a new one.
   if (
     [
@@ -1071,6 +1072,8 @@ function settings() {
     preferences: config.preferences || "",
     wakeWord: config.wakeWord ?? defaultWakeName,
     iconOnly: config.iconOnly ?? true,
+    memory: config.memory !== false,
+    talkBack: config.talkBack === true,
     microphone: config.microphone ?? "",
     microphoneName: config.microphoneName ?? "",
     slow: !!config.slow,
@@ -2117,6 +2120,25 @@ function listeningTip() {
 // Ran without the AI.
 const ranHere = (request) =>
   !!request && (request.number !== undefined || isWorkflow(request.text));
+// A short memory of recent requests for follow-ups. See recall.js.
+let recallStore, heardLast;
+function recall() {
+  if (!recallStore)
+    recallStore = new (require("./recall").Recall)(
+      typeof app.getPath === "function"
+        ? path.join(app.getPath("userData"), "recent-requests.json")
+        : null,
+    );
+  return recallStore;
+}
+function remembered(answer) {
+  if (config.memory === false) return;
+  const asked = heardLast || request?.text;
+  heardLast = undefined;
+  // A carried-on request is the same request, not a new one.
+  if (asked && !/^Carry on with this request/.test(asked))
+    recall().add(asked, answer);
+}
 let lostCarry = false;
 function finish(message, kind = "done") {
   timing.end(kind);
@@ -3424,6 +3446,7 @@ function connect() {
     preferences: [
       languageInstructions(config.language),
       config.preferences,
+      config.memory !== false && recall()?.text(),
       windowOnly.active &&
         "Only the selected window is shared. Use single native buttons at their centers, plain text or navigation keys. Use Page Up and Page Down to scroll. No global shortcuts, pointer gestures, app launches, clipboard or recording.",
     ]
@@ -3487,7 +3510,10 @@ function connect() {
       return shot;
     },
     point: (text) => inPlace(() => guard.point(text, config.language)),
-    partial: (text) => ui("partial", text),
+    partial: (text) => {
+      heardLast = text;
+      ui("partial", text);
+    },
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);
       if (command !== undefined) return navigate(command);
@@ -3516,6 +3542,7 @@ function connect() {
     },
     done: (message) => {
       if (message.startsWith("Paused · ")) return stop(message);
+      remembered(message);
       // It ended without a word although a step is still missing.
       if (guard.unfinished && /^done[.!]?$/i.test(message))
         return (

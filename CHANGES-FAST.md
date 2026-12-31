@@ -1,3 +1,38 @@
+# OSIMO 1.2.0
+
+## Fewer pauses
+
+- When the screen or the window changes under OSIMO, it takes a fresh look
+  and carries on by itself, up to three times per request, instead of showing
+  "The target changed". That now also covers the case where OSIMO lost sight
+  of what its last step did.
+
+## Keys
+
+- "Unsupported shortcut" came from keys the AI asked for that OSIMO refused.
+  OSIMO now also presses F1 to F12, the Windows key alone (Start) and with
+  letters, Insert, Print Screen and ; ' ` \\.
+
+## Only the icon
+
+- The "Ask OSIMO" text box is gone at rest. OSIMO shows as its icon, with a
+  Type button and the mic. The text box opens only after you click Type (or
+  use the shortcut), and cards like replies and questions show under the
+  icon. When there is nothing left to show, it goes back to the top icon.
+- Settings > "Rest as the icon" turns this off if you prefer the text box.
+
+## Memory
+
+- OSIMO remembers your last 8 requests for two hours, also after a pause or
+  a restart, so follow-ups like "now close it" work. Only the words are kept.
+- Settings > Voice > "Remember recent requests" turns it off and forgets them.
+
+## Talk back
+
+- Settings > Voice > "Talk back" reads answers out loud with Windows' own
+  voice. The microphone hears silence while OSIMO speaks, so its own voice
+  never becomes a request.
+
 # OSIMO 1.1.1
 
 - Fixes OSIMO 1.1.0 starting with nothing on screen. The new top widget was
