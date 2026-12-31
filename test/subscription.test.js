@@ -738,7 +738,7 @@ test("ChatGPT gets the launch and shortcut limits before the first call", async 
 
 for (const [bad, hint] of [
   [{ action: "open", effect: "none", text: "Firefox" }, /listed app/i],
-  [{ action: "press", effect: "none", text: "Win" }, /modifiers/i],
+  [{ action: "press", effect: "none", text: "Shift" }, /modifiers/i],
 ]) {
   test(`ChatGPT can replace a rejected first ${bad.action} batch before input`, async () => {
     const { bot, events } = client();
@@ -762,7 +762,7 @@ for (const [bad, hint] of [
 
 test("a rejected app and shortcut share one correction, only on the first call", async () => {
   const app = { action: "open", effect: "none", text: "Firefox" };
-  const key = { action: "press", effect: "none", text: "meta" };
+  const key = { action: "press", effect: "none", text: "alt" };
   const click = { action: "click", effect: "none", x: 110, y: 450 };
   for (const first of [app, click]) {
     const { bot, events } = client();

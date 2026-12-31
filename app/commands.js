@@ -55,11 +55,11 @@ function appName(text) {
 const openHint =
   "Use open only for listed app and folder names. It cannot search. For an unlisted app, use a clearly identified icon on the current screen or explain the limitation. Never substitute a different app. For a website, open browser, press primary+l, type its address and press enter.";
 const shortcutHint =
-  "Use press for one key or chord such as down, enter, primary+l or primary+c. Modifiers (primary for Cmd or Ctrl, ctrl, alt, shift, meta) cannot be pressed alone.";
+  "Use press for one key or chord such as down, enter, f5, alt+f4, meta+d, primary+l or primary+c. meta alone opens the Start menu. Other modifiers (primary for Cmd or Ctrl, ctrl, alt, shift) cannot be pressed alone.";
 
 // Every desktop driver accepts these chords.
 const chordPattern =
-  "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
+  "(?:(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown|insert|printscreen|f(?:[1-9]|1[0-2])|[;'`\\\\])|meta)";
 const chordOnly = new RegExp("^" + chordPattern + "$", "i");
 // Models and people spell the same keys many ways. Map every alias onto a
 // canonical chord the drivers and chordPattern already accept.
@@ -78,6 +78,12 @@ const aliasKeys = {
   return: "enter",
   cr: "enter",
   esc: "escape",
+  ins: "insert",
+  prtsc: "printscreen",
+  prtscn: "printscreen",
+  "print screen": "printscreen",
+  print: "printscreen",
+  start: "meta",
   del: "delete",
   bs: "backspace",
   spacebar: "space",

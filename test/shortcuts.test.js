@@ -131,7 +131,14 @@ test("Chinese arrow commands send one key only for an exact request", () => {
 });
 
 test("model shortcuts are checked before any step in the batch runs", () => {
-  for (const text of ["f5", "shift", "alt+", "a+b", "ctrl+--help", "__proto__"])
+  for (const text of [
+    "f25",
+    "shift",
+    "alt+",
+    "a+b",
+    "ctrl+--help",
+    "__proto__",
+  ])
     assert.throws(
       () =>
         validate([
@@ -142,7 +149,17 @@ test("model shortcuts are checked before any step in the batch runs", () => {
       /Unsupported shortcut/,
       text,
     );
-  for (const text of ["primary+[", "Ctrl + Shift + T", "meta+]", "escape"]) {
+  for (const text of [
+    "primary+[",
+    "Ctrl + Shift + T",
+    "meta+]",
+    "escape",
+    "f5",
+    "alt+f4",
+    "win",
+    "meta+d",
+    "ctrl+;",
+  ]) {
     validate([{ action: "press", text }]);
     chord(text);
   }
@@ -192,7 +209,7 @@ test("normalizeShortcut keeps every component, leaving empty ones invalid", () =
     ["a+b", "a+b"],
   ])
     assert.equal(normalizeShortcut(value), normalized, value);
-  for (const text of ["f5", "shift", "ctrl+--help", "__proto__", "plus"])
+  for (const text of ["f25", "shift", "ctrl+--help", "__proto__", "plus"])
     assert.throws(
       () => validate([{ action: "press", text }]),
       /Unsupported shortcut/,
@@ -222,7 +239,7 @@ test("press commands accept key aliases and stay strict about non-chords", () =>
     validate([step]);
     chord(step.text);
   }
-  for (const input of ["press enter then click", "press shift", "press f5"])
+  for (const input of ["press enter then click", "press shift", "press f25"])
     assert.equal(local(input), undefined, input);
 });
 test("spoken modifiers keep an exact shortcut local without widening the model contract", () => {

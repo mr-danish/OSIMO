@@ -280,7 +280,7 @@ test("DeepSeek gets one correction and never repeats a rejected call", async () 
     ],
     ["[]", "new", /Expected 1–8 actions/, 2],
     [
-      [{ action: "press", effect: "none", text: "f5" }],
+      [{ action: "press", effect: "none", text: "f25" }],
       "new",
       /Unsupported shortcut/,
       2,
