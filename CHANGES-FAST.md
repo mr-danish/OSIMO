@@ -1,3 +1,15 @@
+# OSIMO 1.4.3
+
+## It types into text boxes again
+
+- When the AI picked a text box from the list of controls and sent the text in
+  the same call, the click went out but the text never did. OSIMO compared the
+  text with the click before it and stopped with "The target changed".
+- After such a stop, the AI may click the same text box again. That click was
+  refused as one without an effect when the box was already selected.
+- Items after the 99th on the list of controls can be clicked. The list grew to
+  200 in 1.4.2, but longer numbers were turned down.
+
 # OSIMO 1.4.2
 
 ## It clicks where it should

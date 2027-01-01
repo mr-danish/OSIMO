@@ -820,6 +820,12 @@ class Guard {
         stale();
       // Changing a scroll amount, alternating two buttons or asking for
       // a different reference must not replay an unconfirmed input.
+      // Choosing a text box again does nothing by itself, and before its text it
+      // can be needed although the box is selected already.
+      const choosing =
+        this.unplaced &&
+        step.action === "click" &&
+        ["textbox", "combobox"].includes(item?.role);
       const stalled = this.stalled.some(
         ({ attempt, point, action, direction }) =>
           (action === "type" && step.action === "type") ||
@@ -830,9 +836,10 @@ class Guard {
           (point && repeats(signature(step), point)),
       );
       if (
-        repeats(this.attempt, this.retry) ||
-        stalled ||
-        this.stalled.length >= 3
+        !choosing &&
+        (repeats(this.attempt, this.retry) ||
+          stalled ||
+          this.stalled.length >= 3)
       ) {
         this.blocked = true;
         throw Error("Paused · That action had no visible effect.");
@@ -1459,6 +1466,9 @@ class Guard {
     } = {},
   ) {
     if (!mutates(step)) return "";
+    // The click that the AI chose by reference is done. The text or key that
+    // follows it in the same call gets its own checks, not those of the click.
+    if (this.capture?.goal?.step === step) this.capture.goal = null;
     this.newest = null;
     this.unfinished = false;
     const done = hand?.at ?? performance.now();

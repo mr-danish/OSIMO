@@ -424,7 +424,7 @@ function referenceStep(steps) {
     ) ||
     step?.action !== "click_control" ||
     typeof step.ref !== "string" ||
-    !/^c[0-9a-f]{12}-[1-9][0-9]?$/.test(step.ref) ||
+    !/^c[0-9a-f]{12}-[1-9][0-9]{0,2}$/.test(step.ref) ||
     !effects.includes(step.effect) ||
     Object.keys(step).some((k) => !["action", "ref", "effect"].includes(k))
   )

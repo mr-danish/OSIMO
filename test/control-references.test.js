@@ -599,6 +599,77 @@ test("a ref click can carry typing and keys in the same call", async () => {
   ]);
 });
 
+// The app runs each step through the guard in turn. The text was checked as if
+// it were the click before it, so nothing was ever typed.
+test("the text and key after a ref click reach the box", async () => {
+  const sent = [];
+  const { guard, observe } = setup({
+    controls: [{ ...button, role: "textbox", name: "Search" }],
+    reviewMode: () => "never",
+    // The box is selected already, so only the text and the key show.
+    read: () => frame + "x".repeat(Math.max(0, sent.length - 1)),
+  });
+  const { hint } = await observe();
+  const run = guard.bind(frame, async (steps, check) => {
+    for (const [i, step] of validate(steps).entries()) {
+      await guard.before(step, check);
+      sent.push(step.action);
+      await guard.after(step, steps[i + 1], {
+        arrived: step.action === "click",
+      });
+    }
+  });
+  await run([
+    choose(rows(hint)[0][4]),
+    { action: "type", text: "weather", effect: "none" },
+    { action: "press", text: "enter", effect: "none" },
+  ]);
+  assert.deepEqual(sent, ["click", "type", "press"]);
+});
+
+// A refused text asks the AI to click the box again. That box can be selected
+// already, and then the click shows nothing. It isn't a failed one.
+test("a text box can be clicked again when its text wasn't sent", async () => {
+  for (const role of ["textbox", "button"]) {
+    const { guard, observe } = setup({
+      controls: [{ ...button, role, name: "Message" }],
+      reviewMode: () => "never",
+    });
+    const noCheck = async () => {};
+    await observe();
+    const click = { action: "click", x: 340, y: 70, effect: "none" };
+    await guard.before(click, noCheck);
+    await guard.after(click);
+    const text = { action: "type", text: "hello", effect: "none" };
+    const { targetChanged } = require("../app/paused");
+    assert.ok(guard.recover(targetChanged(), [click], { step: text }));
+    await guard.observe((guard.newest = frame), true);
+    const again = guard.before({ ...click }, noCheck);
+    if (role === "textbox") await again;
+    else await assert.rejects(again, /no visible effect/);
+  }
+});
+
+test("every ref on a long list can be chosen", async () => {
+  const controls = Array.from({ length: mostHints }, (_, i) => ({
+    ...button,
+    id: "native-" + i,
+    name: "Control " + i,
+    width: 10,
+    height: 10,
+    x: 15 * (i % 60),
+    y: 15 * Math.floor(i / 60),
+  }));
+  for (const row of [0, 98, 99, mostHints - 1]) {
+    const { observe, events } = setup({ controls });
+    const { hint, run } = await observe();
+    const [, name, , , ref] = rows(hint)[row];
+    await run([choose(ref)]);
+    const { target } = events.find((e) => e.method === "press");
+    assert.equal(target.control.name, name);
+  }
+});
+
 // Fix 3: a control that moved a moment later is found again quietly.
 test("a ref click that no longer matches looks once more and finds the control", async () => {
   let looks = 0;

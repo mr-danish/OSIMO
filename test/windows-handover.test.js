@@ -289,6 +289,16 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
             guard, act, shared, reviewing, reviewCount, media, patchMatches,
           })(steps);
         },
+        // The same, but the AI clicks the first listed control by its ref.
+        async chosen(rest) {
+          const frame = await guard.read();
+          guard.saw(frame, guard.hands());
+          const hint = await guard.observe(frame, true);
+          const [ref] = /c[0-9a-f]{12}-[0-9]+/.exec(hint);
+          return bindScreen(frame, {
+            guard, act, shared, reviewing, reviewCount, media, patchMatches,
+          })([{ action: "click_control", ref, effect: "none" }, ...rest]);
+        },
         see(background, working) {
           live = null;
           config.provider = "here";
@@ -1446,6 +1456,43 @@ test("a Windows control label points at the same pixel that UI Automation checks
   };
   assert(await desk.api.point("point to the Go button"));
   assert.deepEqual(shown, { x: 2022, y: 14 });
+});
+
+test("text and Enter for a box that the AI clicked by its ref are typed", async (t) => {
+  for (const selected of [false, true]) {
+    const desk = working(t);
+    desk.frame = "empty";
+    desk.snapshot = () => ({
+      window: "editor",
+      controls: [
+        {
+          id: "prompt",
+          role: "textbox",
+          name: "Write your prompt",
+          x: 300,
+          y: 400,
+          width: 400,
+          height: 100,
+        },
+      ],
+    });
+    desk.matches = () => true;
+    // A box that is selected already looks the same after the click.
+    desk.onClick = () => {
+      if (!selected) desk.frame = "selected";
+    };
+    desk.onType = (text) => (desk.frame += text);
+    await desk.api.chosen([
+      { ...type, effect: "none" },
+      { ...press, effect: "none" },
+    ]);
+    assert.deepEqual(desk.sent, [
+      ["click"],
+      ["editor", "h"],
+      ["editor", "i"],
+      ["editor", "enter"],
+    ]);
+  }
 });
 
 test("a change in the physical monitor during approval prevents the click", async (t) => {
