@@ -104,6 +104,11 @@ npm start
 Pushing to the `release` branch builds Windows on GitHub Actions and
 publishes a release with the installer, the zip and the Chrome extension.
 
+## Support
+
+OSIMO is free. If it saves you time, you can
+[buy me a coffee ☕](https://mughal62.gumroad.com/coffee) (from $5).
+
 ## License and credit
 
 OSIMO is released under the [MIT license](LICENSE). It is based on

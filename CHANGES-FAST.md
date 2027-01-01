@@ -10,6 +10,9 @@
 - Items after the 99th on the list of controls can be clicked. The list grew to
   200 in 1.4.2, but longer numbers were turned down.
 
+OSIMO is free. If it saves you time, you can
+[buy me a coffee ☕](https://mughal62.gumroad.com/coffee) (from $5).
+
 # OSIMO 1.4.2
 
 ## It clicks where it should
