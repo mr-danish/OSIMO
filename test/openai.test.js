@@ -83,7 +83,11 @@ test("OpenAI gets the Responses format, with storage off and reasoning replayed"
   assert.equal(first.tools[0].name, "desktop");
   assert.deepEqual(first.input[0].content, [
     { type: "input_text", text: "Go down twice" },
-    { type: "input_image", image_url: "data:image/jpeg;base64,frame1" },
+    {
+      type: "input_image",
+      image_url: "data:image/jpeg;base64,frame1",
+      detail: "high",
+    },
   ]);
   assert.deepEqual(second.input.slice(1, 4), [
     reasoning,

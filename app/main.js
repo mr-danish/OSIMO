@@ -54,7 +54,13 @@ const {
   spokenStop,
   whisperLanguage,
 } = require("./languages");
-const { LocalCommands, folders, programs, validate } = require("./commands");
+const {
+  LocalCommands,
+  folders,
+  normalizeShortcut,
+  programs,
+  validate,
+} = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
@@ -135,7 +141,12 @@ const {
   browserMessage,
 } = require("./browser-commands");
 const browser = createBrowser();
-const { Guard, needsReview, needsFocus } = require("./controls/guard");
+const {
+  Guard,
+  needsReview,
+  needsFocus,
+  mostRecoveries,
+} = require("./controls/guard");
 const { bindScreen, jpeg, compositorDetail } = require("./controls/detail");
 const { Timing } = require("./timing");
 const { setWakeName, defaultName: defaultWakeName } = require("./wake");
@@ -169,6 +180,7 @@ const { Login, LOGIN_FLAG } = require("./login");
 const { trustSystem } = require("./certificates");
 const { followSystemProxy, followProxy } = require("./proxy");
 const {
+  handsRest,
   pointerMode,
   movedDuringAction,
   watchMovement,
@@ -315,6 +327,7 @@ function orbState() {
       !!setup?.active ||
       (!!bar && !bar.isDestroyed() && bar.isVisible()),
     said: orbSaid,
+    place: layout.resting,
     card: orbCard && {
       title: orbCard.title || "",
       text: orbCard.text || "",
@@ -437,28 +450,37 @@ function orbSync() {
 const orbSize = { width: 360, height: 250 };
 function placeOrb() {
   if (!orb || orb.isDestroyed()) return;
-  const anchor = layout?.anchor?.();
-  const { workArea } = anchor
-    ? screen.getDisplayNearestPoint({
-        x: Math.round(anchor.center),
-        y: Math.round(anchor.top),
-      })
+  const { workArea } = layout.last
+    ? screen.getDisplayMatching(layout.last)
     : screen.getPrimaryDisplay();
-  const center = anchor?.center ?? workArea.x + workArea.width / 2;
-  const top = anchor?.top ?? workArea.y + 7;
-  orb.setBounds({
-    x: Math.round(
-      Math.max(
-        workArea.x,
-        Math.min(
-          center - orbSize.width / 2,
-          workArea.x + workArea.width - orbSize.width,
-        ),
-      ),
-    ),
-    y: Math.round(Math.max(workArea.y, top - 6)),
-    ...orbSize,
-  });
+  orb.setBounds(layout.icon(workArea, orbSize));
+  orbSync();
+}
+// They chose another place in Settings. The bar and the icon go there at once.
+function moveTo(place) {
+  layout.rest(place);
+  const { workArea } = screen.getDisplayMatching(bar.getBounds());
+  bar.setBounds(layout.place(workArea, null, layout.last));
+  trimBar();
+  placeOrb();
+}
+// OSIMO's own click must reach what is under the icon, not the icon.
+let orbPassing = false;
+function passOrb(on, step) {
+  if (!orb || orb.isDestroyed()) return;
+  if (on) {
+    if (step.x == null) return;
+    const { x, y, width, height } = shared().bounds;
+    const point = {
+      x: x + (step.x * width) / 1000,
+      y: y + (step.y * height) / 1000,
+    };
+    if (!contains(orb.getBounds(), point)) return;
+  } else if (!orbPassing) return;
+  orbPassing = on;
+  if (on) orb.setIgnoreMouseEvents(true, { forward: true });
+  // The next time the mouse moves there, the icon notices it again.
+  else orb.webContents.send("ui", "orb-away");
 }
 // The microphone level, for the sound bars, a few times a second.
 let levelPeak = 0,
@@ -525,8 +547,10 @@ function rememberRequest(text) {
 }
 const targetChangedMessage = "Paused · The target changed. Ask again.";
 const autoCarries = 3;
-function autoCarry() {
+function autoCarry(spent = false) {
   if (
+    // It already looked again several times and nothing helped.
+    spent ||
     !request?.text ||
     request.inspect ||
     request.readOnly ||
@@ -537,12 +561,17 @@ function autoCarry() {
   )
     return false;
   request.carried = (request.carried ?? 0) + 1;
-  const mine = request;
   ui("status", tr("The screen changed. Looking again…"));
-  setTimeout(() => {
-    if (request === mine && !busy) carryOn("carry");
-  }, 400);
+  carrySoon(400);
   return true;
+}
+// Stop, a new request or new speech in the meantime wins.
+function carrySoon(ms) {
+  const mine = request,
+    token = epoch;
+  setTimeout(() => {
+    if (request === mine && token === epoch && !busy) carryOn("carry");
+  }, ms);
 }
 const paused = (message) => ({
   title: tr("Paused"),
@@ -550,7 +579,7 @@ const paused = (message) => ({
   left: { label: tr("Stop"), act: "dismiss" },
   right: { label: tr("Carry on"), act: "carry" },
 });
-function problem(message) {
+function problem(message, spent) {
   const original = originals.get(message) || message;
   if (original === lostWindow || original === unsupported) {
     request = undefined;
@@ -588,7 +617,7 @@ function problem(message) {
     });
   // A screen that moved under OSIMO is usually fine a moment later. Take a
   // fresh look and carry on by itself, three times at most per request.
-  if (original === targetChangedMessage && autoCarry()) return;
+  if (original === targetChangedMessage && autoCarry(spent)) return;
   if (original.startsWith("Paused · ") || original === "Cancelled")
     return end("notice", paused(tr(message)));
   end(
@@ -732,23 +761,34 @@ const coversAll = (frame) =>
       frame.y + frame.height >= y + height
     );
   });
+const inView = (frame) =>
+  workScreen.all().some((display) => {
+    const { x, y, width, height } = areaOf(display);
+    return (
+      frame.x < x + width &&
+      frame.y < y + height &&
+      frame.x + frame.width > x &&
+      frame.y + frame.height > y
+    );
+  });
+// Windows leaves a window in front after someone minimizes it, and parks it far
+// outside every display. Nobody works there, so it says nothing about a screen.
+const outOfView = (window) => {
+  const frame = window && driver.frameOf?.(window);
+  return !!frame && !inView(frame);
+};
 // Undefined if no window in view has the keyboard. Some window managers park it
 // on a dot outside every display when the last window closes.
 async function x11Frame() {
   if (!driver.frame) return null;
   const frame = await driver.frame(guard.signal).catch(() => null);
-  const inView = ({ x, y, width, height }) =>
-    frame.x < x + width &&
-    frame.y < y + height &&
-    frame.x + frame.width > x &&
-    frame.y + frame.height > y;
-  if (frame && !workScreen.all().some((display) => inView(areaOf(display))))
-    return;
+  if (frame && !inView(frame)) return;
   return frame;
 }
 // Where the window with the keyboard is. Windows and X11 can say it at once.
 // Null on a Mac, where another way of asking also names the box with the keys.
-// The desktop itself is on every screen, so it's on the shared one too.
+// The desktop itself is on every screen, so it's on the shared one too. So is
+// the taskbar, and without a window in view nobody works on another screen.
 async function windowFrame() {
   if (linux) {
     const frame = await x11Frame();
@@ -758,7 +798,8 @@ async function windowFrame() {
   }
   if (!windows) return null;
   const window = driver.active();
-  if (driver.desktop?.(window)) return sharedArea();
+  if (driver.desktop?.(window) || driver.passing?.(window) || outOfView(window))
+    return sharedArea();
   return driver.frameOf?.(window) ?? null;
 }
 // The window of the app in front that is on top, for a Mac app that doesn't say
@@ -1089,6 +1130,7 @@ function change(name, value) {
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
   if (name === "wakeWord") setWakeName(value);
+  if (name === "place") moveTo(value);
   if (name === "memory" && value === false) recall().clear();
   // These shape a session, so the next request starts a new one.
   if (
@@ -1140,6 +1182,8 @@ function settings() {
     iconOnly: config.iconOnly ?? true,
     memory: config.memory !== false,
     talkBack: config.talkBack === true,
+    talkVoice: config.talkVoice ?? "",
+    place: config.place ?? "top",
     microphone: config.microphone ?? "",
     microphoneName: config.microphoneName ?? "",
     slow: !!config.slow,
@@ -2026,6 +2070,7 @@ async function windowDisplay(signal = guard.signal) {
       ? previous
       : await inFront(() => signal.throwIfAborted());
     frame = window && driver.frameOf?.(window);
+    if (outOfView(window)) return;
     // Only the desktop and the taskbar say nothing about a display.
     if (
       window &&
@@ -2158,11 +2203,16 @@ function stop(message = "") {
   const pause = /target changed/i.test(message)
     ? require("./paused").lastPause()
     : null;
+  const original = originals.get(message) || message;
   timing.end(
     message ? "paused" : "stopped",
-    pause && { pausedAt: pause.where, why: pause.reason },
+    pause
+      ? { pausedAt: pause.where, why: pause.reason }
+      : // OSIMO's own words. Anything else could quote a service.
+        /^Paused · /.test(original) && { why: original },
   );
   const blocked = message && guard.blocked && guard.reason;
+  const spent = guard.recoveries >= mostRecoveries;
   windowOnly.clear();
   candidate = undefined;
   forgetLesson();
@@ -2190,7 +2240,7 @@ function stop(message = "") {
   if (blocked) {
     request = null;
     end("notice", unsure(tr, blocked, false));
-  } else if (message) problem(message);
+  } else if (message) problem(message, spent);
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
@@ -2220,10 +2270,25 @@ function remembered(answer) {
     recall().add(asked, answer);
 }
 let lostCarry = false;
+// Whether this is a request that the AI can check by itself.
+const checksItself = () =>
+  !!request && !lesson && !ranHere(request) && !request.readOnly;
 function finish(message, kind = "done") {
-  timing.end(kind);
   clearThinkingBar();
-  if (guard.unverified || guard.unverifiedClick) {
+  let checking = false;
+  if (
+    (guard.unverified || guard.unverifiedClick) &&
+    !guard.lost &&
+    checksItself()
+  ) {
+    // Nothing visible changed where OSIMO clicked. The AI can see for itself
+    // whether it worked, so it looks once more instead of asking the person.
+    // After that, what it says it sees counts. If a mistake would cost
+    // something, that second look can't click or type anything.
+    checking = !request.verified;
+    request.verified = true;
+    if (checking && guard.costly) request.inspect = true;
+  } else if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
     const here =
@@ -2248,6 +2313,7 @@ function finish(message, kind = "done") {
     kind = "note";
     message = tr("Did that work?");
   }
+  timing.end(checking ? "checking" : kind);
   if (lesson && !lesson.editor) {
     request = null;
     if (
@@ -2272,8 +2338,12 @@ function finish(message, kind = "done") {
   placed = undefined;
   busy = false;
   if (holding === "interrupted") holding = "clicked";
-  const carried = lostCarry && autoCarry();
+  const carried = checking || (lostCarry && autoCarry());
   lostCarry = false;
+  if (checking) {
+    ui("status", tr("Checking the result"));
+    carrySoon(200);
+  }
   if (!carried) end(kind, message);
   ui("busy", false);
   if (!voice) {
@@ -2609,7 +2679,7 @@ async function openLocal(name, signal) {
   signal.throwIfAborted();
   // Give a cold start a moment. Only re-read the app in front, never launch
   // again or send input to find out whether the handoff worked.
-  for (let i = 0; expected && i < 6; i++) {
+  for (let i = 0; expected && i < 25; i++) {
     await delay(200);
     signal.throwIfAborted();
     if (programInFront(expected)) return;
@@ -2723,7 +2793,8 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
     const hiding = hideThinkingBar();
     if (hiding) await hiding;
     if (token !== epoch || reviewing()) throw Error("Cancelled");
-    const progress = { index: 0, result: "" };
+    const progress = { index: 0, result: "", sent: false, away: false };
+    timing.mark("action");
     try {
       return await execute(
         steps,
@@ -2737,14 +2808,53 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
       const ai = !localOnly && !resolveStep && checkCapture;
       const again = ai && token === epoch && !reviewing();
       const ran = steps.slice(0, progress.index);
-      const said = again && (await guard.lookAgain(error, ran));
+      const said =
+        again &&
+        ((await guard.lookAgain(error, ran)) ??
+          (await recover(error, ran, progress, steps[progress.index])));
       if (!said || token !== epoch) throw error;
+      const { lastPause, origin } = require("./paused");
+      const pause = /target changed/i.test(error.message) && lastPause();
+      timing.retry(
+        pause ? pause.reason : error.message,
+        pause ? pause.where : origin(error.stack),
+      );
       // What it learned about the steps before still counts.
       return [progress.result, said].filter(Boolean).join(" ");
     }
   } finally {
     if (executing === token) executing = undefined;
   }
+}
+// A check failed before an input. Get everything ready for a new picture, so
+// the same check doesn't fail again, and let the AI decide from there.
+async function recover(error, ran, { sent, away }, step) {
+  const { signal } = guard;
+  const occupied = guard.concurrent || !!guard.backgroundWindow;
+  const said = guard.recover(error, ran, { sent, step });
+  if (!said) return null;
+  // They are typing in the window that OSIMO needs. Their turn first.
+  if (occupied && ownPointer) {
+    status(tr("Waiting until you stop typing"));
+    countInput();
+    const rested = await handsRest(
+      {
+        typing: driver.typing,
+        pressing: driver.pressing,
+        hands: () => guard.hands(),
+      },
+      { signal },
+    );
+    if (!rested) throw Error("Paused · You took control");
+  }
+  // The keyboard is on another screen. Follow it there. If it's still elsewhere
+  // after that, a click may bring the window on the shared screen forward.
+  if (away || occupied) placed = undefined;
+  guard.reach = away && ownPointer;
+  // Without its helper, OSIMO can't tell which window has the keyboard.
+  await guard.access.warm?.(signal);
+  signal.throwIfAborted();
+  return said;
 }
 const contains = ({ x, y, width, height }, point) =>
   point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
@@ -2932,7 +3042,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     return true;
   };
   for (const [index, step] of steps.entries()) {
-    Object.assign(progress, { index, result });
+    Object.assign(progress, { index, result, sent: false, away: false });
     await soundsClear(signal);
     away = background = physical = false;
     if (steering) watchPointer(last);
@@ -2974,7 +3084,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         else checkPoint(last);
       }
     }
-    if (physical && (away || guard.concurrent || guard.backgroundWindow)) {
+    progress.away = away === true;
+    const reaching =
+      guard.reach && !guard.concurrent && a.includes("click") && s.x != null;
+    if (
+      physical &&
+      !reaching &&
+      (away || guard.concurrent || guard.backgroundWindow)
+    ) {
       if (windowOnly.active || localOnly || a !== "click" || s.x == null)
         throw Error(needsFocus);
       background = true;
@@ -3004,6 +3121,18 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         : null;
     // An AI's text there would open Windows Search.
     if (!localOnly && a === "type" && driver.passing?.(target))
+      throw Error(needsFocus);
+    // Nobody would see what keys do in a minimized window. Those that reach
+    // Windows itself, such as Start, are fine.
+    if (
+      windows &&
+      !localOnly &&
+      target &&
+      !(
+        a === "press" && /^(?:meta|alt\+tab)/.test(normalizeShortcut(s.text))
+      ) &&
+      outOfView(target)
+    )
       throw Error(needsFocus);
     // A redraw or wait after typing must not hand the next key to a new
     // X11 window. A click, launch or key can intentionally change focus.
@@ -3100,8 +3229,20 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       const double = a === "double_click" ? 2 : 1;
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
-      await driver.click(place, a === "right_click" ? "right" : "left", double);
+      progress.sent = true;
+      passOrb(true, s);
+      try {
+        await driver.click(
+          place,
+          a === "right_click" ? "right" : "left",
+          double,
+        );
+      } finally {
+        passOrb(false);
+      }
       hand.at = performance.now();
+      // The window that was clicked has the keyboard now.
+      if (reaching) guard.backgroundWindow = guard.backgroundAnchor = null;
       // Look once, so the next press counts by itself.
       driver.clicks?.();
     };
@@ -3128,6 +3269,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       if (feedback) result = [result, feedback].filter(Boolean).join(" ");
     };
     if (before.pressed) {
+      progress.sent = true;
       returned = null;
       Object.assign(hand, before.hands);
       tapPointer();
@@ -3179,6 +3321,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         returned = null;
         continue;
       }
+      progress.sent = true;
       const expected = await openProgram(s.text);
       returned = null;
       if (expected) {
@@ -3219,7 +3362,10 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       const send = (place) => {
         checkCapture?.();
         checkDisplay();
-        if (a === "scroll") return driver.scroll(s.dy);
+        if (a === "scroll") {
+          progress.sent = true;
+          return driver.scroll(s.dy);
+        }
         tapPointer();
         return clicking(place);
       };
@@ -3304,6 +3450,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       }
       if (a === "scroll") {
         await check();
+        progress.sent = true;
         await driver.scroll(s.dy);
       }
       // It arrived. Where the mouse goes now makes no difference to it.
@@ -3319,11 +3466,13 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
+        progress.sent = true;
         await driver.press(s.text, signal, target);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }
     }
+    if (a === "type") progress.sent = true;
     if (a === "type" && driver.gnome && !(await driver.typable(s.text)))
       // Terminals paste from the selection, other apps from the clipboard.
       await paste(s.text, {
@@ -3628,6 +3777,16 @@ function connect() {
       if (message.startsWith("Paused · ")) return stop(message);
       remembered(message);
       // It ended without a word although a step is still missing.
+      if (
+        guard.unfinished &&
+        /^done[.!]?$/i.test(message) &&
+        checksItself() &&
+        !request.verified
+      ) {
+        guard.unverified = true;
+        guard.lost = false;
+        return finish(tr(message));
+      }
       if (guard.unfinished && /^done[.!]?$/i.test(message))
         return (
           require("./paused").noteReason(
@@ -3769,7 +3928,7 @@ ipcMain.on("rest", (event) => {
 // The top widget's buttons. They only name a step, as the bar's do.
 ipcMain.on("orb", (event, what) => {
   if (!orb || orb.isDestroyed() || event.sender !== orb.webContents) return;
-  if (what === "over") return orb.setIgnoreMouseEvents(false);
+  if (what === "over") return orbPassing || orb.setIgnoreMouseEvents(false);
   if (what === "away") return orb.setIgnoreMouseEvents(true, { forward: true });
   if (what === "stop") return stop();
   if (what === "type") return typeNow();
@@ -4333,7 +4492,9 @@ function carryOn(act) {
   return run(
     act === "retry" || local
       ? text
-      : "Carry on with this request. Part of it may already be done, so look at the screen first: " +
+      : (request.verified
+          ? "Carry on with this request. The last step showed no visible change where it was made, so look at the screen first. If the request is done, only say so in a few words. If it clearly isn't, finish it, and never repeat a step that worked: "
+          : "Carry on with this request. Part of it may already be done, so look at the screen first: ") +
           text,
     number,
   );
@@ -4634,7 +4795,9 @@ else
       // Dragged to another display, Windows sizes it again.
       if (windows) bar.on("moved", trimBar);
       bar.webContents.on("before-input-event", (_, input) => barTyped(input));
+      layout.rest(config.place);
       bar.setBounds(layout.place(primary().workArea, null));
+      placeOrb();
       driver.steady?.().catch(() => {});
       if (mac)
         systemPreferences.subscribeWorkspaceNotification(

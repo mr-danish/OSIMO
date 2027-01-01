@@ -76,6 +76,7 @@ function loadBar(options = {}) {
   };
   const sandbox = {
     document: {
+      documentElement: { lang: "en" },
       getElementById: get,
       querySelector: () => null,
       createElement: (tag) =>
@@ -135,6 +136,7 @@ function loadBar(options = {}) {
       },
     },
     tr: (text, values) => translate("en", text, values),
+    ...options.globals,
     closeSettings() {},
     openSettings() {
       sandbox.closeSheet();
@@ -146,6 +148,10 @@ function loadBar(options = {}) {
     sandbox.platform = options.platform;
     vm.runInContext("prefs = { platform }", sandbox);
   }
+  if (options.prefs) {
+    sandbox.given = options.prefs;
+    vm.runInContext("prefs = given", sandbox);
+  }
   const text = (node) =>
     typeof node === "string"
       ? node
@@ -154,6 +160,7 @@ function loadBar(options = {}) {
     get,
     sent,
     processors,
+    say: sandbox.say,
     active: () => sandbox.document.activeElement,
     text: (id) => text(get(id)),
     // The two buttons under a message.
@@ -1214,4 +1221,49 @@ test("pointing at the bar shows Settings without moving the microphone", async (
   get("prompt").value = "scroll down";
   get("prompt").oninput();
   assert.equal(bar.style.width, "320px");
+});
+
+test("answers are read by the chosen voice, and never by one that needs a server", () => {
+  const voice = (name, lang, localService = true) => ({
+    name,
+    voiceURI: name,
+    lang,
+    localService,
+  });
+  const all = [
+    voice("Online", "en-US", false),
+    voice("Hedda", "de-DE"),
+    voice("David", "en-US"),
+    voice("Zira", "en-US"),
+  ];
+  for (const [talkVoice, expected] of [
+    ["", "David"],
+    ["Zira", "Zira"],
+    ["Hedda", "Hedda"],
+    // Removed from this computer, or never on it.
+    ["Gone", "David"],
+    ["Online", "David"],
+  ]) {
+    const lines = [];
+    const { say } = loadBar({
+      prefs: { talkBack: true, talkVoice },
+      globals: {
+        speechSynthesis: {
+          cancel() {},
+          getVoices: () => all,
+          speak: (line) => lines.push(line),
+        },
+        SpeechSynthesisUtterance: class {
+          constructor(text) {
+            this.text = text;
+          }
+        },
+      },
+    });
+    say("Done · Opened Downloads");
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].text, "Opened Downloads");
+    assert.equal(lines[0].voice.name, expected, talkVoice);
+    assert.equal(lines[0].lang, lines[0].voice.lang);
+  }
 });

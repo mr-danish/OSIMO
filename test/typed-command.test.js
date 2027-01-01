@@ -6,7 +6,10 @@ const path = require("node:path");
 const { createRequire } = require("node:module");
 const { compileFunction } = require("node:vm");
 const { EventEmitter } = require("node:events");
-const { setImmediate: tick } = require("node:timers/promises");
+const {
+  setImmediate: tick,
+  setTimeout: delay,
+} = require("node:timers/promises");
 
 function loadCommand(t, Client, driver = {}, cursor, options = {}) {
   const ipcMain = new EventEmitter();
@@ -177,6 +180,7 @@ function loadCommand(t, Client, driver = {}, cursor, options = {}) {
         guard.reason = "scroll";
         finish("done");
       };
+      fakeBar.guard = guard;
     `,
     ["require", "__dirname", "fakeBar", "process"],
     { filename: main },
@@ -985,7 +989,12 @@ test("window selection, reviewed native press, capture and Stop stay bound to th
   assert.equal(await bar.source(), null);
   await assert.rejects(bar.take("frame"), /shortcut/);
 });
-test("Look again can inspect a model result but cannot execute more desktop actions", async (t) => {
+const ended = async (submit) => {
+  for (let i = 0; i < 100 && submit.last()?.text !== "I looked again"; i++)
+    await delay(20);
+  return submit.last();
+};
+test("OSIMO looks again by itself, and a costly request can't act while it does", async (t) => {
   const inputs = [];
   let blocked = false;
   class Client {
@@ -1008,12 +1017,57 @@ test("Look again can inspect a model result but cannot execute more desktop acti
   const submit = loadCommand(t, Client, { scroll: assert.fail });
   t.after(submit.stop);
   await submit({}, "Read a document");
+  submit.bar.guard.costly = true;
   submit.bar.uncertain();
-  assert.equal(submit.last().notice.right.act, "carry");
-  await submit.next("carry");
+  // No question for the person. It looks by itself.
+  assert.equal(submit.last()?.notice, undefined);
+  assert.equal((await ended(submit)).text, "I looked again");
   assert.equal(blocked, true);
   assert.equal(inputs.length, 2);
   assert.match(inputs[1], /without taking any action/);
+});
+
+test("the second look happens once, and then what the AI says counts", async (t) => {
+  const inputs = [];
+  class Client {
+    constructor(_, callbacks) {
+      this.interrupt = callbacks.cancel;
+    }
+    async ask(text) {
+      inputs.push(text);
+    }
+    close() {}
+  }
+  const submit = loadCommand(t, Client, { scroll: assert.fail });
+  t.after(submit.stop);
+  await submit({}, "Read a document");
+  submit.bar.uncertain();
+  for (let i = 0; i < 100 && inputs.length < 2; i++) await delay(20);
+  assert.match(inputs[1], /never repeat a step that worked/);
+  submit.bar.uncertain();
+  assert.equal(submit.last().notice, undefined);
+  assert.equal(submit.last().text, "done");
+  await delay(450);
+  assert.equal(inputs.length, 2);
+});
+
+test("Stop during the pause before a second look wins", async (t) => {
+  const inputs = [];
+  class Client {
+    constructor(_, callbacks) {
+      this.interrupt = callbacks.cancel;
+    }
+    async ask(text) {
+      inputs.push(text);
+    }
+    close() {}
+  }
+  const submit = loadCommand(t, Client, { scroll: assert.fail });
+  await submit({}, "Read a document");
+  submit.bar.uncertain();
+  submit.stop();
+  await delay(450);
+  assert.equal(inputs.length, 1);
 });
 
 for (const platform of ["darwin", "win32", "linux"]) {

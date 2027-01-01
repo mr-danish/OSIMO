@@ -1100,10 +1100,10 @@ test("X11 still allows Tab in the same window, with or without review", async ()
 
 test("X11 checks for Stop, another window and a stale screen between characters", async () => {
   for (const [why, error] of [
-    ["switched", /target changed/],
+    ["switched", null],
     ["stopped", /aborted|Cancelled/],
     ["stale", /stale screen/],
-    ["missing", /target changed/],
+    ["missing", null],
   ]) {
     const desk = desktop("linux");
     let stale = false;
@@ -1119,7 +1119,10 @@ test("X11 checks for Stop, another window and a stale screen between characters"
     const batch = desk.act([type, press], false, () => {
       if (stale) throw Error("stale screen");
     });
-    await assert.rejects(batch, error);
+    // The AI gets to look at what part of it arrived. Nothing more is sent, also
+    // not the Enter after it.
+    if (error) await assert.rejects(batch, error);
+    else assert.match(await batch, /may have gone through, fully or in part/);
     assert.deepEqual(desk.keys, [["editor", "h"]]);
   }
 });

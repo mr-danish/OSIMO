@@ -149,6 +149,7 @@ test("a Responses turn can answer after a zoom without dispatching any actions",
   assert.deepEqual(requests[1].input.at(-1).content.at(-1), {
     type: "input_image",
     image_url: closeup,
+    detail: "high",
   });
   assert(!JSON.stringify(requests[1]).includes(updated));
   assert(!JSON.stringify(requests[1]).includes(full));

@@ -1,13 +1,39 @@
 // The bar at rest. It only grows when there is something to show.
 const compact = { width: 240, height: 42 };
+// Where OSIMO can rest on a display, and the room it keeps to the edge there.
+const places = [
+  "top",
+  "top-left",
+  "top-right",
+  "bottom",
+  "bottom-left",
+  "bottom-right",
+];
+const edge = 7;
+// At fractional scale a position can come back one point off. Nobody drags it
+// by that little.
+const moved = (a, b) =>
+  !b || Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1;
 
-// Keep the bar's top center as its anchor. A panel that grows near a
+// Keep the bar's top center as its anchor, or the edge that somebody chose. A panel that grows near a
 // display edge may have to shift, but closing it should undo that shift.
 // Dragging either size establishes a new anchor on the current display.
 class BarBounds {
   constructor(now = () => performance.now()) {
     this.now = now;
     this.since = -Infinity;
+    this.spot = "top";
+  }
+
+  // Rest somewhere else from now on. A place they dragged it to ends here.
+  rest(spot) {
+    this.spot = places.includes(spot) ? spot : "top";
+    this.dragged = false;
+  }
+
+  // The edge it rests at now. After a drag it hangs from where it was put.
+  get resting() {
+    return this.dragged ? "top" : this.spot;
   }
 
   // For a moment after the bar appears, X11 can report the corner of the screen.
@@ -35,8 +61,7 @@ class BarBounds {
   // because the person put it there.
   open(workArea, current) {
     const { last } = this;
-    if (this.dragged || !last || current.x !== last.x || current.y !== last.y)
-      return null;
+    if (this.dragged || !last || moved(current, last)) return null;
     return this.place(workArea, null, last);
   }
 
@@ -58,11 +83,19 @@ class BarBounds {
       this.center = area.x + area.width / 2;
       this.top = area.y + 7;
       this.dragged = false;
-    } else if (current.x !== this.last?.x || current.y !== this.last?.y) {
+    } else if (moved(current, this.last)) {
       this.center = current.x + (this.last?.width ?? current.width) / 2;
       this.top = current.y;
       this.dragged = true;
     }
+    // At a chosen edge it keeps to that edge, whatever its size.
+    const spot = this.resting;
+    if (spot.endsWith("left")) this.center = area.x + edge + width / 2;
+    if (spot.endsWith("right"))
+      this.center = area.x + area.width - edge - width / 2;
+    if (spot.startsWith("bottom"))
+      this.top = area.y + area.height - edge - height;
+    else if (spot !== "top") this.top = area.y + edge;
     const x = Math.max(
       area.x,
       Math.min(
@@ -76,6 +109,23 @@ class BarBounds {
     );
     this.last = { x, y, width, height };
     return this.last;
+  }
+
+  // The window of the icon, which has room around it for its buttons and cards.
+  icon(area, size) {
+    const spot = this.resting;
+    const center = this.last ? this.center : area.x + area.width / 2;
+    const top = this.last ? this.last.y : area.y + edge;
+    const right = area.x + area.width - size.width;
+    const x = spot.endsWith("left")
+      ? area.x
+      : spot.endsWith("right")
+        ? right
+        : Math.max(area.x, Math.min(center - size.width / 2, right));
+    const y = spot.startsWith("bottom")
+      ? area.y + area.height - size.height
+      : Math.max(area.y, top - 6);
+    return { x: Math.round(x), y: Math.round(y), ...size };
   }
 }
 // Windows makes no window lower than a title bar on the main display, also on a
@@ -157,4 +207,4 @@ function watchDisplays(screen, mac) {
     return true;
   };
 }
-module.exports = { compact, BarBounds, trim, onlyRoom, watchDisplays };
+module.exports = { compact, places, BarBounds, trim, onlyRoom, watchDisplays };

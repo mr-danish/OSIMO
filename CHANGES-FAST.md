@@ -1,3 +1,61 @@
+# OSIMO 1.4.2
+
+## It clicks where it should
+
+- The AI gets a sharper picture of the screen: up to 1920 pixels wide instead
+  of 1024. On a large monitor, small arrows and icons had turned into dots.
+- The list of exact places covers the whole page. It stopped at 48 buttons, and
+  the browser's toolbar and a page's side menu could use up all of them. It now
+  holds up to 200, from every part of the screen. With "Share button names" on,
+  that also means that more names go to your AI.
+- With the Chrome page reader, links and arrows inside a clickable row, such as
+  a task in a list, are on the list too. They were left out as unclear.
+- The Chrome page reader (0.3.0) reads up to 400 items on a page instead of
+  150. Reload it in chrome://extensions after updating.
+
+# OSIMO 1.4.1
+
+- Clicks and opening apps work again when a minimized window or the taskbar is
+  in front on a PC with two screens. Windows parks a minimized window outside
+  every screen, and OSIMO took that for a window on the other one, so it
+  refused each step.
+- No text or key goes to a minimized window.
+- If the window in use stays on another screen after looking again, a click may
+  bring the one on the shared screen forward, also when OSIMO chose the screen.
+- The timing log (turns.jsonl) now says why a step wasn't sent and the AI had
+  to look again.
+
+# OSIMO 1.4.0
+
+## It finishes what you asked
+
+- Clicks on text boxes, search boxes and address bars work again on Windows.
+  OSIMO's check before a click skipped every text box, so it could never
+  confirm one and paused with "The target changed".
+- When a check fails before a click or key, the AI now gets a new picture and
+  goes on, up to five times in a row, instead of ending the request.
+- When nothing visible changed after the last step, OSIMO looks at the screen
+  by itself and tells you what it sees, instead of asking "Did that work?" or
+  saying that it couldn't confirm the result. If the request could pay, send,
+  delete or move something, that look can't click or type.
+- If you are typing in the window it needs, it waits until you stop for a
+  moment.
+- An app that starts slowly gets five seconds to show up.
+- It still stops when you take over, press Stop, refuse a question, or Windows
+  blocks the input.
+- Every pause now logs a clear reason.
+
+## Narrator voice
+
+- Settings > Voice > "Narrator voice" chooses who reads answers and questions
+  out loud. Choosing a voice plays it. Voices that you add in Windows show up
+  in the list.
+
+## Position
+
+- Settings > "Position" puts the icon and the bar at the top or bottom, left,
+  center or right of the screen.
+
 # OSIMO 1.3.0
 
 ## Only the icon, in every state

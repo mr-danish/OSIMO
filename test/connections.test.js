@@ -554,6 +554,16 @@ test("one setting changes at a time and unknown values are refused", () => {
     ["language", "nope"],
     ["preferences", "x".repeat(3001)],
     ["show", "nowhere"],
+    ["place", "middle"],
+    ["talkVoice", 3],
+    ["talkVoice", "x".repeat(201)],
+    ["talkVoice", "a\nb"],
   ])
     assert.throws(() => setOption(config, name, value));
+  for (const [name, value] of [
+    ["place", "bottom-right"],
+    ["talkVoice", "Microsoft Zira - English (United States)"],
+    ["talkVoice", ""],
+  ])
+    assert.equal(setOption(config, name, value)[name], value);
 });

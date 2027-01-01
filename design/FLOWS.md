@@ -226,6 +226,8 @@ The menu shows only what works now. While OSIMO is busy, **Stop** is first: `men
 flowchart LR
   settings --> settings-ai --> settings-switch
   settings --> settings-voice --> settings-language
+  settings-voice --> settings-narrator
+  settings --> settings-position
   settings --> settings-ask
   settings --> settings-access --> settings-checks
   settings-checks --> settings-checks-off
@@ -240,11 +242,13 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 
 | Page | Contains | Screen |
 | --- | --- | --- |
-| Settings | Eight rows, each with its current value | `settings`, `win-settings` |
+| Settings | Nine rows, each with its current value | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists. On a local server, **More models** lists and searches without loading any model. Switching checks only the new choice and keeps the previous model on failure | `settings-ai`, `settings-ai-google` |
 | Switch AI | Offers the four setup options. If an OpenRouter environment key is available, choosing its row checks the key before switching. The old AI stays connected until the new one works | `settings-switch` |
 | Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
 | Language | Automatic, recent ones, search | `settings-language` |
+| Narrator voice | Who reads answers and questions out loud. Only voices on this computer. Choosing one plays it. If there are none, it says so and **Automatic** stays | `settings-narrator`, `settings-narrator-none` |
+| Position | Six places at the top or bottom of the screen. The icon and the bar move at once. If it can’t be saved, they stay where they were and the page says why | `settings-position` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Check my computer runs local checks without sending input. Back returns to permissions. Closing before the test starts skips it. A failed check has help and Check again | `settings-access`, `settings-checks`, `settings-checks-off` |
 | One window only | In More, turn on the restriction. Focus the window, open the bar with the shortcut and type “use this window”. A missing or changed window blocks sharing and input. Turn off the switch to return to screen sharing | `settings-window` |

@@ -25,6 +25,7 @@ class Timing {
       t0: this.now(),
       times: {},
       counts: {},
+      retried: [],
     };
   }
   // The first time a stage finished, in milliseconds since the request began.
@@ -33,6 +34,12 @@ class Timing {
     if (!c) return;
     c.times[stage] ??= Math.round(this.now() - c.t0);
     c.counts[stage] = (c.counts[stage] ?? 0) + 1;
+  }
+  // Why a step wasn't sent and the AI had to look again. Always OSIMO's own
+  // words, never what's on the screen.
+  retry(why, where) {
+    const list = this.current?.retried;
+    if (list && list.length < 10) list.push({ why, ...(where && { where }) });
   }
   end(outcome = "done", extra = null) {
     const c = this.current;
@@ -46,6 +53,7 @@ class Timing {
       total: Math.round(this.now() - c.t0),
       looks: c.counts.picture ?? 0,
       actions: c.counts.action ?? 0,
+      ...(c.retried.length && { retried: c.retried }),
       ...extra,
     };
     try {

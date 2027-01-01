@@ -26,6 +26,8 @@ test("the timing log writes one line per request with first times and counts", (
   t = 2000;
   timing.mark("action");
   timing.mark("picture");
+  timing.retry("The window moved.", "check (main.js:1)");
+  timing.retry("Something changed.");
   t = 2500;
   const line = timing.end("done");
   assert.deepEqual(line, {
@@ -40,6 +42,10 @@ test("the timing log writes one line per request with first times and counts", (
     total: 2500,
     looks: 2,
     actions: 1,
+    retried: [
+      { why: "The window moved.", where: "check (main.js:1)" },
+      { why: "Something changed." },
+    ],
   });
   const written = fs.readFileSync(join(folder, "turns.jsonl"), "utf8");
   assert.deepEqual(JSON.parse(written), line);

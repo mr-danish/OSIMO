@@ -2,7 +2,7 @@
 
 # Every screen
 
-110 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+113 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -11,7 +11,7 @@
 - [The bar](#the-bar) (11)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (21)
+- [Settings](#settings) (24)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (15)
 - [Updates](#updates) (5)
@@ -377,7 +377,7 @@
 
 ### Settings
 
-`settings` · Eight rows. Each says its current value.
+`settings` · Nine rows. Each says its current value.
 
 <img src="screens/settings.jpg" width="500" alt="Settings" />
 
@@ -422,6 +422,24 @@
 `settings-language` · Each language in its own script. Search for the rest.
 
 <img src="screens/settings-language.jpg" width="500" alt="Language" />
+
+### Narrator voice
+
+`settings-narrator` · Only voices on this computer. Choosing one plays it.
+
+<img src="screens/settings-narrator.jpg" width="500" alt="Narrator voice" />
+
+### Narrator voice: none found
+
+`settings-narrator-none` · Says so, and where to add one.
+
+<img src="screens/settings-narrator-none.jpg" width="500" alt="Narrator voice: none found" />
+
+### Position
+
+`settings-position` · Six places. Everything moves as soon as one is chosen.
+
+<img src="screens/settings-position.jpg" width="500" alt="Position" />
 
 ### Ask before
 

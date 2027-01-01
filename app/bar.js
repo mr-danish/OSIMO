@@ -317,6 +317,16 @@ function fail(e) {
 // Talking back: OSIMO reads its answers out with the voices that come with
 // Windows (or the Mac), when Settings > Voice > Talk back is on.
 let speakingUntil = 0;
+// The voices on this computer. One that needs a server would send the words
+// there, so only local ones count. Those in the language in use come first.
+const spoken = () => document.documentElement.lang || navigator.language;
+function voices() {
+  const mine = (v) => v.lang?.slice(0, 2) === spoken().slice(0, 2);
+  return speechSynthesis
+    .getVoices()
+    .filter((v) => v.localService)
+    .sort((a, b) => mine(b) - mine(a));
+}
 function say(text, always = false) {
   const words = String(text ?? "")
     .replace(/^Done · /, "")
@@ -330,11 +340,16 @@ function say(text, always = false) {
   try {
     speechSynthesis.cancel();
     const line = new SpeechSynthesisUtterance(words.slice(0, 600));
-    line.lang = document.documentElement.lang || navigator.language;
-    const voice = speechSynthesis
-      .getVoices()
-      .find((v) => v.lang?.startsWith(line.lang.slice(0, 2)) && v.localService);
-    if (voice) line.voice = voice;
+    line.lang = spoken();
+    const all = voices();
+    // The one they chose, or one that fits the language if it's gone.
+    const voice =
+      all.find((v) => prefs?.talkVoice && v.voiceURI === prefs.talkVoice) ??
+      all.find((v) => v.lang?.startsWith(line.lang.slice(0, 2)));
+    if (voice) {
+      line.voice = voice;
+      line.lang = voice.lang;
+    }
     // The microphone hears silence while OSIMO speaks, so its own voice
     // never becomes a request.
     speakingUntil = performance.now() + 60000;

@@ -232,7 +232,7 @@ function readPage() {
         Math.min(innerHeight, r.bottom) - topEdge,
       ],
     });
-    if (elements.length >= 150) break;
+    if (elements.length >= 400) break;
   }
   return {
     dpr: devicePixelRatio,

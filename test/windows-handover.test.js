@@ -1168,6 +1168,45 @@ test("a window that Windows can't place never moves the work to the pointer's sc
   }
 });
 
+// Windows keeps a minimized window in front and parks it outside every screen.
+// OSIMO took that for a window on another screen and refused every click.
+test("a minimized window or the taskbar in front never stops a click", async (t) => {
+  for (const front of ["editor", "taskbar", "desktop"])
+    for (const chosen of [false, true]) {
+      const desk = automatic(t);
+      desk.places.editor = { x: -32000, y: -32000, width: 199, height: 34 };
+      // Only the helper says where the taskbar is. Here, on the first screen.
+      const taskbar = { x: 0, y: 960, width: 1000, height: 40 };
+      desk.focused = () => ({
+        window: front,
+        frame: front === "taskbar" ? taskbar : desk.places[front],
+      });
+      if (chosen) desk.api.workOn(2);
+      desk.api.cancel();
+      desk.front = front;
+      desk.barFocused = false;
+      desk.cursor = { x: 1500, y: 500 };
+      const step = { action: "click", x: 500, y: 500, effect: "none" };
+      await desk.api.place();
+      assert.equal(desk.api.shared(), 2, front);
+      await desk.api.bound([step]);
+      assert.deepEqual(desk.sent, [["click"]], front + chosen);
+    }
+});
+
+test("no text or key goes to a minimized window", async (t) => {
+  for (const step of [type, press]) {
+    const desk = automatic(t);
+    desk.places.editor = { x: -32000, y: -32000, width: 199, height: 34 };
+    desk.api.cancel();
+    desk.front = "editor";
+    desk.barFocused = false;
+    await desk.api.look();
+    await assert.rejects(desk.api.act([step]), /Paused/);
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
 test("“scroll down” scrolls what's under the pointer, on either screen", async (t) => {
   const desk = automatic(t);
   desk.driver.scroll = (dy) => desk.sent.push(["scroll", dy]);

@@ -24,7 +24,12 @@ function input(messages) {
           ? content
           : content.map((part) =>
               part.type === "image_url"
-                ? { type: "input_image", image_url: part.image_url.url }
+                ? {
+                    type: "input_image",
+                    image_url: part.image_url.url,
+                    // Small targets need every pixel that was sent.
+                    detail: "high",
+                  }
                 : { type: "input_text", text: part.text },
             ),
     };

@@ -98,6 +98,7 @@ test("Windows compares the entire control before acknowledging a press", async (
       {
         self: process.pid,
         window,
+        control: control.id,
         x: -229,
         y: 68,
         press: method === "press",
@@ -594,6 +595,7 @@ test("a Windows state check uses the ready helper without starting another one",
     assert.deepEqual(child.asked.at(-1), {
       self: process.pid,
       window,
+      control: box.id,
       x: -229,
       y: 68,
       follow: true,

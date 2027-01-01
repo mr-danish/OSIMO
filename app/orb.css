@@ -1,4 +1,4 @@
-/* OSIMO's top widget: the logo alone, with its buttons when pointed at.
+/* OSIMO's widget: the logo alone, with its buttons when pointed at.
    The window has room around it, so nothing is cut off at its edges. */
 html,
 body {
@@ -22,6 +22,34 @@ body {
 #widget.hidden {
   opacity: 0;
   pointer-events: none;
+}
+/* At another edge it grows away from that edge. The icon itself stays where it
+   is, so the buttons never open under the pointer. */
+#widget.low {
+  box-sizing: border-box;
+  flex-direction: column-reverse;
+  height: 100vh;
+  padding: 0 0 7px;
+}
+#widget.at-left {
+  align-items: flex-start;
+  padding-left: 7px;
+}
+#widget.at-right {
+  align-items: flex-end;
+  padding-right: 7px;
+}
+.at-left #orb {
+  order: -1;
+}
+.at-right #orb {
+  order: 1;
+}
+.low #caption {
+  margin: 0 0 4px;
+}
+.low #card {
+  margin: 0 0 6px;
 }
 #tray {
   display: flex;

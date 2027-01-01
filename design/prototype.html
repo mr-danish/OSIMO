@@ -4253,7 +4253,7 @@
                   `<button data-w="${v}" aria-pressed="${S.where === v}">${l}</button>`,
               )
               .join("")}</span>`,
-          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
+          )}${link("Position", "Top center", "", 'data-pg="place"')}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
           const gpt = S.ai === "ChatGPT",
@@ -4308,7 +4308,7 @@
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when OSIMO opens", "", sw(S.set.auto !== false, "auto", "Start listening when OSIMO opens"))}${
+            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${link("Narrator voice", ["Automatic", "David", "Mark", "Zira"][S.set.narrator || 0], "", 'data-pg="narrator"')}${line("Start listening when OSIMO opens", "", sw(S.set.auto !== false, "auto", "Start listening when OSIMO opens"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -4339,6 +4339,36 @@
               ],
             )}`,
             "voice",
+          );
+        },
+        narrator() {
+          const none = S.set.novoices;
+          return page(
+            "Narrator voice",
+            `${pick("narrator", [
+              ["Automatic", "A voice that fits your language", "Suggested"],
+              ...(none
+                ? []
+                : [
+                    ["David", "American English"],
+                    ["Mark", "American English"],
+                    ["Zira", "American English"],
+                  ]),
+            ])}${none ? '<p class="tip">No voices were found on this computer.</p>' : ""}${S.os === "win" ? '<p class="tip">You can add more voices in Windows, under Settings > Time & language > Speech.</p>' : ""}`,
+            "voice",
+          );
+        },
+        place() {
+          return page(
+            "Position",
+            `${pick("place", [
+              ["Top center", "", "Suggested"],
+              ["Top left", ""],
+              ["Top right", ""],
+              ["Bottom center", ""],
+              ["Bottom left", ""],
+              ["Bottom right", ""],
+            ])}<p class="tip">The icon and the bar move there at once.</p>`,
           );
         },
         ask() {
@@ -5877,7 +5907,7 @@
             [
               "settings",
               "Settings",
-              "Eight rows. Each says its current value.",
+              "Nine rows. Each says its current value.",
               () => sett("main"),
             ],
             [
@@ -5930,6 +5960,31 @@
               "Language",
               "Each language in its own script. Search for the rest.",
               () => sett("lang"),
+            ],
+            [
+              "settings-narrator",
+              "Narrator voice",
+              "Only voices on this computer. Choosing one plays it.",
+              () => {
+                setOS("win");
+                sett("narrator");
+              },
+            ],
+            [
+              "settings-narrator-none",
+              "Narrator voice: none found",
+              "Says so, and where to add one.",
+              () => {
+                setOS("win");
+                S.set.novoices = 1;
+                sett("narrator");
+              },
+            ],
+            [
+              "settings-position",
+              "Position",
+              "Six places. Everything moves as soon as one is chosen.",
+              () => sett("place"),
             ],
             [
               "settings-ask",

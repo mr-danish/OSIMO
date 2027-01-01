@@ -25,10 +25,10 @@ function detailRect(width, height, { x, y, w, h }) {
   };
 }
 
-// Fix 6: the whole-screen picture is 1024 pixels on its long side instead of
-// 1440. The list of controls carries the exact places, and a close-up (zoom)
-// keeps full detail, so the AI gets about half the image to read.
-const frameEdge = 1024;
+// The whole-screen picture has up to 1920 pixels on its long side. At 1024, a
+// small arrow or icon on a large screen became a dot, and the AI missed it. A
+// larger one is often made smaller again by the AI's service.
+const frameEdge = 1920;
 function drawScreen(canvas, source, rect, detail = false) {
   const { x, y, width, height } = rect;
   const scale = Math.min(

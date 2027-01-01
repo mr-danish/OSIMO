@@ -14,7 +14,7 @@ const { cost, needsHand } = require("./cost");
 const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
 const uncertainClick =
-  "No visible change near the click. Inspect the new image for effects elsewhere. Do not repeat the click or assume it worked.";
+  "No visible change near the click. Inspect the new image for effects elsewhere. Do not repeat the click or assume it worked. If it missed, prefer a listed control, or look closer first if you can.";
 const elsewhere =
   "Something else may have the keyboard now. Inspect the new image before continuing.";
 const changed =
@@ -89,9 +89,24 @@ function repeats(attempt, retry) {
   );
 }
 const asClick = ({ x, y }) => ({ action: "click", x, y });
-const stale = () => {
-  throw require("../paused").targetChanged();
+const stale = (why) => {
+  throw require("../paused").targetChanged(why);
 };
+// Reasons to stop that a new picture can settle. Each one is found before an
+// input goes out, or says so itself. A takeover, a refusal, a wrong connection
+// or Windows blocking input is never in this list.
+const settled = new Set([
+  require("../paused").message,
+  "Paused · Click the window on the shared screen, then carry on.",
+  "Paused · Waiting for a new screen.",
+  "Paused · That action had no visible effect.",
+  "Paused · Couldn’t confirm this button. No second click was sent.",
+  "Paused · The pointer moved off target",
+  "Pointer outside the shared display.",
+  "Display changed. Ask again.",
+]);
+// How often in a row OSIMO looks again by itself before it gives up.
+const mostRecoveries = 5;
 // The same window or control, but its picture changed before anything was sent.
 // `area` is what had to look the same for keys, and `lively` means that the place
 // never stands still. With `pressed`, only a key of theirs was in the way. See
@@ -264,6 +279,12 @@ class Guard {
     this.lost = this.unseen = this.strayed = false;
     this.skipped = this.unplaced = this.answered = this.unfinished = false;
     this.looks = 0;
+    // How often this request went on from a new picture since a step last worked.
+    this.recoveries = 0;
+    // Whether anything it did could pay, send, delete or move something.
+    this.costly = false;
+    // Click in a window on the shared screen although another one has the keys.
+    this.reach = false;
     // Where OSIMO's own click put the cursor, while nothing can have moved it.
     this.placed = null;
     // The text or key that still has to get through before that counts again.
@@ -407,16 +428,18 @@ class Guard {
   async backgroundButton(step, item, observation) {
     const { signal } = this;
     if (!observation || step.action !== "click" || step.x == null) stale();
-    const { frame } = (await this.focused()) ?? {};
+    let { frame } = (await this.focused()) ?? {};
     signal.throwIfAborted();
-    if (
-      !frame ||
-      (step.x >= frame.x &&
-        step.x < frame.x + frame.w &&
-        step.y >= frame.y &&
-        step.y < frame.y + frame.h)
-    )
-      stale();
+    // The helper can't read every window, such as one running as administrator.
+    // Windows still says where that one is.
+    if (!frame && this.windowFrame) {
+      const area = this.area();
+      frame = area && place(await this.windowFrame(), area);
+      signal.throwIfAborted();
+    }
+    if (!frame) stale("OSIMO couldn't tell which window had the keyboard.");
+    if (contains(frame, step))
+      stale("You were typing in the window that OSIMO was about to click in.");
     if (!item && !this.backgroundWindow) {
       const bounds = this.bounds();
       if (!bounds) stale();
@@ -622,7 +645,14 @@ class Guard {
           // once more, quietly, and find the same control again. Nothing has
           // been sent yet, and review, takeover and every later check stay.
           const found = await this.findAgain(item, step, check);
-          if (!found) stale();
+          if (!found) {
+            const gone = require("../paused").targetChanged(
+              "The button or box the AI chose was gone when OSIMO checked it again.",
+            );
+            const said = this.recover(gone);
+            if (!said) throw gone;
+            return said;
+          }
           ({ item, step } = found);
         }
         check();
@@ -778,7 +808,7 @@ class Guard {
       // to its original window and hit-test it again without raising it.
       item = await this.backgroundButton(step, item, observation);
       signal.throwIfAborted();
-    } else if (item?.target.at) stale();
+    } else if (item?.target.at && !this.reach) stale();
     if (mutates(step)) {
       this.attempt = signature(step, item);
       // A redraw can also replace the control at the same point.
@@ -840,6 +870,7 @@ class Guard {
     // reduced model prompts. Always review its sensitive steps.
     const app = review && !background ? this.front() : null;
     const kind = review ? cost(step, { item, app }) : null;
+    this.costly ||= !!kind;
     // Clicking Allow, or pressing its shortcut, is the person's doing too, but
     // it changes nothing else.
     let allowed;
@@ -1232,6 +1263,69 @@ class Guard {
       this.unplaced && clickFirst(step),
       count &&
         `${this.unplaced ? "Apart from that click, do" : "Do"} not repeat a step that ran.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+  // Any other check that failed before an input. The request used to end here
+  // and start over, which failed the same way each time. Now the AI gets a new
+  // picture and decides again, with every check from the start. OSIMO itself
+  // never sends the same input twice. Null means that it has to stop. `sent`
+  // means that part of this step may have gone out already.
+  recover(error, ran = [], { sent = false, step } = {}) {
+    const { signal, capture } = this;
+    if (
+      signal.aborted ||
+      this.scope?.active ||
+      !settled.has(error?.message) ||
+      this.recoveries >= mostRecoveries
+    )
+      return null;
+    this.recoveries++;
+    const pressed = /confirm this button/.test(error.message);
+    const ineffective = /no visible effect/.test(error.message);
+    sent ||= pressed;
+    if (ineffective) {
+      this.blocked = false;
+      // The AI gets to look at it once more. After that, the same step may run
+      // if the picture shows it's needed, unless a mistake would cost something.
+      if (!this.costly) {
+        this.retry = null;
+        this.stalled = [];
+      }
+    } else if (sent && step && mutates(step)) {
+      // Nobody knows yet whether it worked, so it can't simply run again.
+      this.retry = this.attempt;
+      this.unverified = true;
+      this.unverifiedClick = step.action.includes("click");
+      this.reason = this.unverifiedClick ? "click" : step.action;
+    }
+    // Something else may have the keyboard by now. No text goes out before the
+    // AI clicks the box for it again, or opens an app.
+    if (!ineffective && step)
+      this.unplaced ||= keys(step) || step.action.includes("click");
+    this.concurrent = false;
+    this.backgroundWindow = this.backgroundAnchor = null;
+    this.hovered = this.aimed = this.placed = null;
+    this.awaited = null;
+    this.answered = false;
+    // Nothing more may be sent from the picture this was decided on.
+    this.skipped = this.unfinished = true;
+    this.newest = this.cached = null;
+    if (capture) capture.unsent = !sent && !ran.some(mutates);
+    const count = ran.length;
+    return [
+      count && `Only the first ${count > 1 ? count + " steps" : "step"} ran.`,
+      sent
+        ? "The next step may have gone through, fully or in part, but that could not be confirmed. Look at the new image first. Do it again only if the image clearly shows that it did not work."
+        : ineffective
+          ? "The next step was not sent, because the same step just before had no visible effect. Look at the new image. If the goal is already reached, go on. Otherwise prefer another way, such as another control, a key or scrolling."
+          : "The next step was not sent, because the screen or the window in use was different from the image. Look at the new image and decide again.",
+      !ineffective &&
+        this.unplaced &&
+        "Before any text or key, click the box it is for, or open the app.",
+      "Remaining actions were skipped.",
+      count && "Do not repeat a step that ran.",
     ]
       .filter(Boolean)
       .join(" ");
@@ -1657,6 +1751,8 @@ class Guard {
     } else {
       this.reason = null;
       this.stalled = [];
+      this.recoveries = 0;
+      this.reach = false;
       // The click before a text that isn't sent works each time, and so can
       // another key. That must not let the AI try the same thing forever.
       if (!this.held || this.held === kindOf(step)) {
@@ -1694,4 +1790,11 @@ class Guard {
       : changed;
   }
 }
-module.exports = { Guard, needsReview, mutates, needsFocus, upToNextLook };
+module.exports = {
+  Guard,
+  needsReview,
+  mutates,
+  needsFocus,
+  upToNextLook,
+  mostRecoveries,
+};

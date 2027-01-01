@@ -347,8 +347,22 @@ public sealed class ActiveWindow {
     }
   }
 
-  public void Probe(int x, int y) {
-    var hit = Hit(x, y);
+  // The control at this point whose ID was asked for. A text box is listed, but
+  // Hit() takes one for a caption and returns what's around it, so checking a
+  // text box again never found it. With an ID there is nothing to guess.
+  AutomationElement Known(int x, int y, string id) {
+    var hwnd = WindowFromPoint(new Pixel { x = x, y = y });
+    if (hwnd == IntPtr.Zero || GetAncestor(hwnd, 2 /* GA_ROOT */) != handle) return null;
+    var element = AutomationElement.FromPoint(new Point(x, y));
+    for (int i = 0; i < 4 && element != null; i++) {
+      if (Identity(element, element.Current.ProcessId.ToString()) == id) return element;
+      element = walker.GetParent(element);
+    }
+    return null;
+  }
+
+  public void Probe(int x, int y, string id) {
+    var hit = (id == null ? null : Known(x, y, id)) ?? Hit(x, y);
     if (hit == null) return;
     var node = hit.GetUpdatedCache(cache);
     var ancestor = node;
@@ -440,7 +454,7 @@ public static class Helper {
         } else if (window != null) {
           var view = new ActiveWindow(self);
           if (view.window == window) {
-            view.Probe(Number(request, "x"), Number(request, "y"));
+            view.Probe(Number(request, "x"), Number(request, "y"), Get(request, "control") as string);
             if (view.Active()) reply["view"] = view;
           }
         } else if (self != 0) reply["focus"] = ActiveWindow.Focus(self);
@@ -462,7 +476,7 @@ public static class Helper {
       new ActiveWindow(self, Number(at, "x"), Number(at, "y"));
     if (window == null) view.Walk(Flag(request, "named"));
     else if (window != view.window) return 1;
-    else view.Probe(Number(request, "x"), Number(request, "y"));
+    else view.Probe(Number(request, "x"), Number(request, "y"), Get(request, "control") as string);
     if (!view.Active()) return 1;
     Send(view);
     if (Flag(request, "press") && reader.ReadLine() == "invoke") Send(view.Press());

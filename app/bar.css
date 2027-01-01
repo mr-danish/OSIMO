@@ -1,4 +1,11 @@
 /* The bar and the sheet that opens below it. See design/COMPONENTS.md. */
+/* Resting at the bottom of the screen, it grows upward. */
+.low #bar {
+  bottom: 0;
+  left: 0;
+  position: fixed;
+  right: 0;
+}
 /* OSIMO: a graphite bar with an ember line along its top and a soft glow. */
 #bar {
   --command-height: 46px;

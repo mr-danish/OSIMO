@@ -3,6 +3,10 @@ const { randomBytes } = require("node:crypto");
 // when to finish a slow approach without hovering over the target first.
 const clickPatch = { width: 240, height: 108 };
 
+// How many controls of a window are kept, and how many the AI hears about.
+const mostControls = 512,
+  mostHints = 200;
+
 // The public representation never includes native IDs, window titles, input
 // values or process handles. Keep the original record for local hit testing.
 const roles = new Set([
@@ -63,7 +67,9 @@ function controlMap(snapshot, bounds, named = false) {
   )
     return items;
   // Keep the other controls for the overlap check, even on a name search.
-  const controls = named ? snapshot.controls : snapshot.controls.slice(0, 128);
+  const controls = named
+    ? snapshot.controls
+    : snapshot.controls.slice(0, mostControls);
   for (const control of controls) {
     if (
       !roles.has(control?.role) ||
@@ -109,12 +115,32 @@ const center = (item) => ({
   x: item.left + item.w / 2,
   y: item.top + item.h / 2,
 });
+// Too many to name them all. A page starts with its menus, so the first ones
+// alone would leave out what the person is looking at. Take turns between the
+// parts of the screen instead, so that each of them is there.
+function spread(items, most) {
+  if (items.length <= most) return items;
+  const parts = new Map();
+  for (const item of items) {
+    // Narrow, because a column of small arrows often stands next to a menu.
+    const key = Math.floor(item.x / 40) + "/" + Math.floor(item.y / 125);
+    if (!parts.has(key)) parts.set(key, []);
+    parts.get(key).push(item);
+  }
+  const kept = new Set();
+  for (let i = 0; kept.size < most; i++)
+    for (const part of parts.values())
+      if (part[i] && kept.size < most) kept.add(part[i]);
+  return items.filter((item) => kept.has(item));
+}
 function hints(items, refs = new Map(), { buttonsOnly = false } = {}) {
   if (!items.length) return "";
-  const rows = [];
+  const rows = [],
+    clear = [];
   const prefix = "c" + randomBytes(6).toString("hex") + "-";
   for (const item of items) {
     const { role, name, x, y } = item;
+    const { page } = item.target.control;
     // A pinned or background window only allows direct button presses.
     // Keep other controls in the overlap check.
     if ((buttonsOnly || item.target.at) && role !== "button") continue;
@@ -125,17 +151,21 @@ function hints(items, refs = new Map(), { buttonsOnly = false } = {}) {
         (other) =>
           other !== item &&
           (other.target.control.id === item.target.control.id ||
-            (other.role === role &&
+            // Inside a page, this one is the inner of two that share a place.
+            (!(page && other.target.control.page) &&
+              other.role === role &&
               other.name === name &&
               other.x === x &&
               other.y === y)),
       )
     )
       continue;
+    clear.push(item);
+  }
+  for (const item of spread(clear, mostHints)) {
     const ref = prefix + (rows.length + 1);
     refs.set(ref, item);
-    rows.push([role, name, x, y, ref]);
-    if (rows.length === 48) break;
+    rows.push([item.role, item.name, item.x, item.y, ref]);
   }
   if (!rows.length) return "";
   return (
@@ -151,12 +181,27 @@ function only(matches) {
     matches = matches.filter((c) => c.role !== "listitem");
   return matches.length === 1 ? matches[0] : null;
 }
-function hit(items, x, y) {
-  return only(
-    items.filter(
-      (c) => x >= c.left && y >= c.top && x < c.left + c.w && y < c.top + c.h,
-    ),
+// A page puts links and buttons inside a row that can be clicked too. The page
+// itself said that each of them is on top at its center, so the innermost one
+// gets the click. Anywhere else, two at one point stay unclear.
+function innermost(matches) {
+  if (matches.length < 2 || !matches.every((c) => c.target.control.page))
+    return null;
+  const within = (a, b) =>
+    a.left >= b.left &&
+    a.top >= b.top &&
+    a.left + a.w <= b.left + b.w &&
+    a.top + a.h <= b.top + b.h;
+  // The page lists an outer one first. Of two with the same place, the last.
+  return (
+    matches.findLast((c) => matches.every((other) => within(c, other))) ?? null
   );
+}
+function hit(items, x, y) {
+  const matches = items.filter(
+    (c) => x >= c.left && y >= c.top && x < c.left + c.w && y < c.top + c.h,
+  );
+  return innermost(matches) ?? only(matches);
 }
 
 function pointTarget(text, language = "auto", limit = 96) {
@@ -194,6 +239,7 @@ function findLabel(items, { label, button }) {
 }
 module.exports = {
   clickPatch,
+  mostHints,
   controlMap,
   center,
   focusData,

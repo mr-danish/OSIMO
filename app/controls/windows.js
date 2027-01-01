@@ -178,6 +178,8 @@ function createAdapter(
       if (!token(window) || !expected || (press && expected.role !== "button"))
         return Promise.resolve(false);
       request.window = window;
+      // Which control it has to be. A text box needs this to be found again.
+      request.control = expected.id;
       request.x = Math.floor(expected.x + expected.width / 2);
       request.y = Math.floor(expected.y + expected.height / 2);
       if (!press && !request.at) {
@@ -327,8 +329,9 @@ function createAdapter(
     const fromPage = page
       .pageControls(mapped, pageRefs)
       .map(item)
-      .filter((c) => c && cleanName(c.name));
-    const controls = [...outside, ...fromPage].slice(0, 96);
+      .filter((c) => c && cleanName(c.name))
+      .map((c) => ({ ...c, page: true }));
+    const controls = [...outside, ...fromPage];
     return { window: found.window, controls };
   }
   const fromPage = (options) =>

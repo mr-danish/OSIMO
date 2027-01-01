@@ -2,7 +2,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Guard } = require("../app/controls/guard");
 const { bindScreen } = require("../app/controls/detail");
-const { controlMap, findLabel, hints, hit } = require("../app/controls/map");
+const {
+  controlMap,
+  findLabel,
+  hints,
+  hit,
+  mostHints,
+} = require("../app/controls/map");
 const { validate } = require("../app/commands");
 const { View, desktopTool } = require("../app/zoom");
 const { CustomGateway } = require("../app/vercel");
@@ -335,7 +341,9 @@ test("a missing control, denial, Stop or stale screen cannot dispatch input", as
     const fixture = setup(options);
     guard = fixture.guard;
     const { run, step } = await fixture.observe();
-    await assert.rejects(run([step]), /target changed|cancelled|aborted/);
+    // A control that is gone is for the AI to decide again. The rest rejects.
+    const said = await run([step]).catch((error) => error.message);
+    assert.match(said, /target changed|cancelled|aborted|was not sent/);
     assert.ok(
       !fixture.events.some((e) => ["press", "pointer"].includes(e.method)),
     );
@@ -416,21 +424,94 @@ test("tiny controls use the exact center and indistinguishable labels receive no
   assert.equal(events.find((e) => e.method === "press").target.control, second);
 });
 
-test("the 48-control sharing limit and overlap checks include controls outside the visible list", async () => {
-  const controls = Array.from({ length: 55 }, (_, i) => ({
+test("the sharing limit and overlap checks include controls outside the visible list", async () => {
+  const controls = Array.from({ length: mostHints + 20 }, (_, i) => ({
     ...button,
     id: "native-" + i,
     name: "Control " + i,
     width: 10,
-    x: 15 * i,
+    height: 10,
+    x: 15 * (i % 60),
+    y: 15 * Math.floor(i / 60),
   }));
   controls.push({ ...controls[0], id: "other" });
   const { hint } = await setup({ controls }).observe();
   const list = rows(hint);
-  assert.equal(list.length, 48);
+  assert.equal(list.length, mostHints);
   assert.equal(list[0][1], "Control 1");
-  assert.equal(new Set(list.map((row) => row[4])).size, 48);
-  assert.doesNotMatch(hint, /native-|private-window|Control 49/);
+  assert.equal(new Set(list.map((row) => row[4])).size, mostHints);
+  assert.doesNotMatch(hint, /native-|private-window/);
+});
+
+// A page starts with its menus. The list ended there, so the AI had to guess
+// where the tasks next to them are.
+test("a long menu never pushes the rest of the page out of the list", () => {
+  const bounds = { x: 0, y: 0, width: 2000, height: 1000 };
+  const entry = (id, x, i) => ({
+    ...button,
+    id: id + i,
+    name: id + " " + i,
+    x,
+    y: 10 + 4 * i,
+    width: 20,
+    height: 3,
+  });
+  const many = (id, x) =>
+    Array.from({ length: 240 }, (_, i) => entry(id, x, i));
+  const tasks = Array.from({ length: 24 }, (_, i) =>
+    entry("Task", 900, i * 10),
+  );
+  const controls = [...many("Menu", 10), ...tasks];
+  const refs = new Map();
+  hints(controlMap({ window: "local", controls }, bounds), refs);
+  const names = [...refs.values()].map((item) => item.name);
+  assert.equal(names.length, mostHints);
+  for (const { name } of tasks) assert.ok(names.includes(name), name);
+});
+
+test("a link or arrow inside a clickable row of a page can be clicked by ref", async () => {
+  const part = (id, x, width, page = true) => ({
+    ...button,
+    id,
+    name: id,
+    x,
+    y: 100,
+    width,
+    height: 40,
+    page,
+  });
+  const controls = [
+    part("Row", 100, 800),
+    part("Expand", 110, 20),
+    part("Task", 300, 400),
+  ];
+  const bounds = { x: 0, y: 0, width: 1000, height: 1000 };
+  const items = controlMap({ window: "local", controls }, bounds);
+  const refs = new Map();
+  hints(items, refs);
+  // The link covers the middle of the row, so a click there isn't the row's.
+  assert.deepEqual(
+    [...refs.values()].map((item) => item.name),
+    ["Expand", "Task"],
+  );
+  assert.equal(hit(items, 120, 120).name, "Expand");
+  assert.equal(hit(items, 800, 120).name, "Row");
+  const { observe, events } = setup({ controls: controls.slice(0, 2) });
+  const { run, hint } = await observe();
+  const step = choose(rows(hint).find((row) => row[1] === "Expand")[4]);
+  await run([step]);
+  const { target } = events.find((e) => e.method === "press");
+  assert.equal(target.control.id, "Expand");
+  // Two that only partly overlap, or that no page vouched for, stay unclear.
+  const unclear = [
+    [part("A", 100, 100), part("B", 150, 100)],
+    [part("A", 100, 200), part("B", 150, 100, false)],
+  ];
+  for (const pair of unclear)
+    assert.equal(
+      hit(controlMap({ window: "local", controls: pair }, bounds), 170, 120),
+      null,
+    );
 });
 
 test("an uncertain result blocks a retry even with a new ref for the same control", async () => {

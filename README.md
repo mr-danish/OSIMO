@@ -6,7 +6,8 @@ the screen and does it: it opens apps, clicks buttons, types and scrolls.
 
 ## What it does
 
-- **An icon at the top of the screen.** OSIMO stays as one small icon. The
+- **An icon at the edge of the screen.** OSIMO stays as one small icon, at the
+  top unless you choose another place in **Settings > Position**. The
   middle shows whether it is listening, sound bars move while you speak, and
   a ring turns while it works. Point at it for Type, Settings and Stop.
 - **A wake word.** It listens all the time but only acts on what you say
@@ -24,8 +25,10 @@ the screen and does it: it opens apps, clicks buttons, types and scrolls.
   buttons and links on a web page directly, which is faster and more exact
   than reading pixels.
 - **Fewer stops.** When the screen changes while it works, OSIMO takes a
-  fresh look and carries on by itself.
-- **Choose your microphone** in **Settings > Voice > Microphone**.
+  fresh look and carries on by itself. When a click shows nothing, it checks
+  the result itself.
+- **Choose your microphone** in **Settings > Voice > Microphone**, and the
+  voice that answers in **Settings > Voice > Narrator voice**.
 
 ## Download
 

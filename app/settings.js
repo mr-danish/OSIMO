@@ -178,6 +178,28 @@ function checkButton(label) {
   button.disabled = checking;
   return button;
 }
+const placeNames = {
+  top: "Top center",
+  "top-left": "Top left",
+  "top-right": "Top right",
+  bottom: "Bottom center",
+  "bottom-left": "Bottom left",
+  "bottom-right": "Bottom right",
+};
+// "Microsoft Zira - English (United States)" is Zira, and the rest is detail.
+const voiceName = ({ name }) =>
+  name.replace(/^Microsoft /, "").replace(/ - .*$/, "");
+const voiceDetail = ({ lang }) => {
+  try {
+    return new Intl.DisplayNames([document.documentElement.lang || "en"], {
+      type: "language",
+    }).of(lang);
+  } catch {
+    return lang;
+  }
+};
+const chosenVoice = () =>
+  voices().find((v) => prefs.talkVoice && v.voiceURI === prefs.talkVoice);
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -234,6 +256,7 @@ const pages = {
         prefs.iconOnly,
         attempt((on) => set("iconOnly", on)),
       ),
+      section("place", tr("Position"), tr(placeNames[prefs.place])),
       prefs.startAtLoginAvailable &&
         toggles(
           tr("Open at login"),
@@ -431,6 +454,12 @@ const pages = {
         tr("Reads answers out loud with your computer's own voice"),
         prefs.talkBack,
         attempt((on) => set("talkBack", on)),
+      ),
+      // Questions are read out loud too when Talk back is off.
+      section(
+        "narrator",
+        tr("Narrator voice"),
+        chosenVoice() ? voiceName(chosenVoice()) : tr("Automatic"),
       ),
       toggles(
         tr("Remember recent requests"),
@@ -741,6 +770,67 @@ const pages = {
       );
     return [list];
   },
+  // Who reads answers and questions out loud. Choosing one plays it.
+  narrator() {
+    const list = h("div");
+    const fill = () => {
+      const all = voices();
+      list.replaceChildren(
+        choices(
+          tr("Narrator voice"),
+          [
+            {
+              value: "",
+              title: tr("Automatic"),
+              detail: tr("A voice that fits your language"),
+              badge: tr("Suggested"),
+            },
+            ...all.map((v) => ({
+              value: v.voiceURI,
+              title: voiceName(v),
+              detail: voiceDetail(v),
+            })),
+          ],
+          chosenVoice()?.voiceURI ?? "",
+          attempt(async (id) => {
+            await set("talkVoice", id);
+            say(tr("Hi, this is how I sound."), true);
+          }),
+        ),
+        ...(all.length
+          ? []
+          : [tip(tr("No voices were found on this computer."))]),
+      );
+    };
+    fill();
+    // The first time, the list of voices arrives a moment later.
+    speechSynthesis.addEventListener("voiceschanged", fill, { once: true });
+    return [
+      list,
+      prefs.platform === "win32" &&
+        tip(
+          tr(
+            "You can add more voices in Windows, under Settings > Time & language > Speech.",
+          ),
+        ),
+    ];
+  },
+  // Where the icon and the bar rest. They go there as soon as it's chosen.
+  place() {
+    return [
+      choices(
+        tr("Position"),
+        Object.entries(placeNames).map(([value, name]) => ({
+          value,
+          title: tr(name),
+          badge: value === "top" && tr("Suggested"),
+        })),
+        prefs.place,
+        attempt((value) => set("place", value)),
+      ),
+      tip(tr("The icon and the bar move there at once.")),
+    ];
+  },
   // The name OSIMO answers to. It keeps listening, but only acts on what
   // comes after this name.
   wake() {
@@ -829,6 +919,8 @@ const titles = {
   voice: ["Voice", "main"],
   wake: ["Wake word", "voice"],
   microphone: ["Microphone", "voice"],
+  narrator: ["Narrator voice", "voice"],
+  place: ["Position", "main"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
@@ -1024,6 +1116,8 @@ function settingsBack() {
 // is being typed and the focused control.
 function applyPrefs(next) {
   prefs = next;
+  // At the bottom of the screen the bar grows upward.
+  document.body.classList.toggle("low", !!prefs.place?.startsWith("bottom"));
   input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();
   if (

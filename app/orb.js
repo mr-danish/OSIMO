@@ -1,4 +1,4 @@
-// OSIMO's widget at the top of the screen. It is only the logo until you
+// OSIMO's widget, at the edge of the screen chosen in Settings. It is only the logo until you
 // point at it. The middle of the logo shows whether OSIMO is listening, sound
 // bars move while you speak, and a ring turns while the AI works. Pointing at
 // it shows the buttons for typing, settings and stop. It never takes the
@@ -14,6 +14,7 @@ let floor = 0,
 sky.on("ui", (name, data) => {
   if (name === "orb") return show(data || {});
   if (name === "level") return level(data);
+  if (name === "orb-away") return pointAt(false);
 });
 
 function show(next) {
@@ -21,6 +22,11 @@ function show(next) {
   widget.classList.toggle("listening", !!state.listening);
   widget.classList.toggle("working", !!state.working);
   widget.classList.toggle("hidden", !!state.hidden);
+  // It opens away from the edge it rests at.
+  const place = state.place || "top";
+  widget.classList.toggle("low", place.startsWith("bottom"));
+  widget.classList.toggle("at-left", place.endsWith("left"));
+  widget.classList.toggle("at-right", place.endsWith("right"));
   $("stop").hidden = !(state.working || state.listening);
   $("orb").title = state.listening ? state.stopTitle : state.listenTitle;
   $("type").title = state.typeTitle || $("type").title;

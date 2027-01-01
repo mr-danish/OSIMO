@@ -295,7 +295,42 @@ function waitForEnterRelease(held, { keys = [13], ...options }) {
   return waitForRelease(held, keys, options);
 }
 
+// Wait until the person has let go of the keyboard and the mouse for a moment.
+// Only counts and held keys are looked at, never which keys. False means that
+// they were still busy at the end.
+async function handsRest(
+  { typing, pressing, hands },
+  {
+    signal,
+    delay = require("node:timers/promises").setTimeout,
+    now = () => performance.now(),
+    quiet = 700,
+    limit = 15000,
+  } = {},
+) {
+  const deadline = now() + limit;
+  let last = hands(),
+    since = now();
+  for (;;) {
+    signal?.throwIfAborted();
+    const next = hands();
+    if (
+      typing() ||
+      pressing?.() ||
+      next.clicks !== last.clicks ||
+      next.strokes !== last.strokes
+    ) {
+      last = next;
+      since = now();
+    }
+    if (now() - since >= quiet) return true;
+    if (now() >= deadline) return false;
+    await delay(40);
+  }
+}
+
 module.exports = {
+  handsRest,
   pointerMode,
   movedDuringAction,
   watchMovement,

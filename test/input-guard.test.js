@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  handsRest,
   pointerMode,
   movedDuringAction,
   watchMovement,
@@ -370,4 +371,34 @@ test("key presses are counted, but not which ones or the modifiers", () => {
   // Mouse buttons are counted on their own.
   down.add(1);
   assert.equal(strokes(), 3);
+});
+
+test("waiting for the person's hands ends only after a quiet moment", async () => {
+  let time = 0,
+    strokes = 0,
+    held = false;
+  const options = {
+    now: () => time,
+    delay: async (ms) => {
+      time += ms;
+      if (time <= 2000) strokes++;
+      if (time > 2000) held = time < 3000;
+    },
+  };
+  const state = {
+    typing: () => held,
+    hands: () => ({ clicks: 0, strokes }),
+  };
+  assert.equal(await handsRest(state, options), true);
+  // Typing ended at 2 s and the last key came up at 3 s.
+  assert.ok(time >= 3600 && time < 3800, String(time));
+  // Someone who keeps typing isn't interrupted.
+  time = 0;
+  state.typing = () => true;
+  assert.equal(await handsRest(state, options), false);
+  assert.ok(time >= 15000 && time < 15100, String(time));
+  await assert.rejects(
+    handsRest(state, { ...options, signal: AbortSignal.abort() }),
+    /abort/i,
+  );
 });

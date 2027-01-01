@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   compact,
+  places,
   BarBounds,
   trim,
   onlyRoom,
@@ -49,6 +50,79 @@ test("the bar never leaves a small display or takes a broken size", () => {
   const tiny = bar.place(small, null, { width: 1, height: -5 });
   assert.equal(tiny.width, 180);
   assert.equal(tiny.height, 42);
+});
+
+const at = (bar, spot) => {
+  bar.rest(spot);
+  return bar.place(area, null, bar.last);
+};
+test("the bar keeps to the edge somebody chose, also while it grows", () => {
+  const right = area.x + area.width,
+    bottom = area.y + area.height;
+  const large = { width: 352, height: 622 };
+  for (const spot of places) {
+    const bar = new BarBounds();
+    const rest = at(bar, spot);
+    const open = bar.place(area, rest, large);
+    for (const { x, y, width, height } of [rest, open]) {
+      if (spot.endsWith("left")) assert.equal(x, area.x + 7, spot);
+      else if (spot.endsWith("right")) assert.equal(x + width, right - 7, spot);
+      else assert.equal(x + width / 2, area.x + area.width / 2, spot);
+      if (spot.startsWith("bottom")) assert.equal(y + height, bottom - 7, spot);
+      else assert.equal(y, area.y + 7, spot);
+    }
+    assert.deepEqual(bar.place(area, open, compact), rest, spot);
+  }
+});
+
+test("a place on a small display still shows the whole bar", () => {
+  const small = { x: 0, y: 22, width: 320, height: 514 };
+  for (const spot of places) {
+    const bar = new BarBounds();
+    bar.rest(spot);
+    const { x, y, width, height } = bar.place(small, null, {
+      width: 480,
+      height: 5000,
+    });
+    assert.ok(x >= 0 && x + width <= 320, spot);
+    assert.ok(y >= 22 && y + height <= 536, spot);
+  }
+});
+
+test("dragging leaves the chosen edge until it's chosen again", () => {
+  const bar = new BarBounds();
+  const rest = at(bar, "bottom-right");
+  // Fractional scale reports it one point off. Nobody dragged it.
+  bar.place(area, { ...rest, x: rest.x - 1, y: rest.y + 1 });
+  assert.equal(bar.resting, "bottom-right");
+  const dragged = { ...rest, x: -900, y: 300 };
+  assert.deepEqual(bar.place(area, dragged), dragged);
+  assert.equal(bar.resting, "top");
+  assert.deepEqual(at(bar, "bottom-right"), rest);
+  // Anything else that was saved rests at the top, as before.
+  assert.equal(at(bar, "somewhere").y, area.y + 7);
+});
+
+test("the icon rests where the bar does and stays on the display", () => {
+  const size = { width: 360, height: 250 };
+  const bar = new BarBounds();
+  const icon = (spot) => {
+    at(bar, spot);
+    const { x, y } = bar.icon(area, size);
+    return [x, y];
+  };
+  const middle = area.x + (area.width - 360) / 2;
+  assert.deepEqual(new BarBounds().icon(area, size), {
+    x: middle,
+    y: 31,
+    ...size,
+  });
+  assert.deepEqual(icon("top"), [middle, 31]);
+  assert.deepEqual(icon("top-left"), [area.x, 31]);
+  assert.deepEqual(icon("top-right"), [-360, 31]);
+  assert.deepEqual(icon("bottom"), [middle, 630]);
+  assert.deepEqual(icon("bottom-left"), [area.x, 630]);
+  assert.deepEqual(icon("bottom-right"), [-360, 630]);
 });
 
 const primary = {
